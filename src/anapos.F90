@@ -400,7 +400,7 @@ contains
 
     real(double) :: tdep2
     real(double) :: a1,a2,a3,c1,c2,c3,r2
-    real(double), dimension(1,3) :: cv
+    real(double), dimension(3,1) :: cv
 
     real(double) :: r2min
 
@@ -443,10 +443,10 @@ contains
        if (c3>0.5) c3 = c3-1.
        if (c3<(-0.5)) c3 = c3+1.
        cv(1,1) = c1
-       cv(1,2) = c2
-       cv(1,3) = c3
+       cv(2,1) = c2
+       cv(3,1) = c3
        call cryst_to_cart (1, cv, boxc%at, 1) !cryst vers cart sur cv
-       r2 = cv(1,1)*cv(1,1)+cv(1,2)*cv(1,2)+cv(1,3)*cv(1,3)
+       r2 = cv(1,1)*cv(1,1)+cv(2,1)*cv(2,1)+cv(3,1)*cv(3,1)
        if(r2.gt.tdep2) then
           ndep=ndep+1
           !          inddep(ndep)=i
@@ -475,14 +475,14 @@ contains
        if (c3>0.5) c3 = c3-1.
        if (c3<(-0.5)) c3 = c3+1.
        cv(1,1) = c1
-       cv(1,2) = c2
-       cv(1,3) = c3
+       cv(2,1) = c2
+       cv(3,1) = c3
        call cryst_to_cart (1, cv, boxc%at, 1) !cryst vers cart sur cv
-       r2 = cv(1,1)*cv(1,1)+cv(1,2)*cv(1,2)+cv(1,3)*cv(1,3)
+       r2 = cv(1,1)*cv(1,1)+cv(2,1)*cv(2,1)+cv(3,1)*cv(3,1)
        if(r2.gt.tdep2) then
           id=id+1
           inddep(id)=i
-          vectdepla(:,id)=cv(1,:)
+          vectdepla(:,id)=cv(:,1)
           valdepla(id)=sqrt(r2)
        end if
 
@@ -518,7 +518,7 @@ contains
     integer,allocatable, save :: nvi(:),nvityp(:,:),ivois(:,:)
 
     real(double) :: dx(3,20)
-    real(double)::cv(1,3)
+    real(double)::cv(3,1)
     logical::lvoisOK,permut
     real(double)::pst,psta,pstp,mtheta(200),costheta,moytet(200,20),thetajik,tetreg,temptri
     integer,allocatable::iatd(:)
@@ -1074,7 +1074,7 @@ contains
 
 
     real(double) :: a1,a2,a3,c1,c2,c3,r2
-    real(double), dimension(1,3) :: cv
+    real(double), dimension(3,1) :: cv
     integer, dimension(:), allocatable:: inddep(:)
     integer :: nvac,nint,nremp,nanti,ivac,iint,iremp,ias,nas
     logical :: vacfl
@@ -1147,10 +1147,10 @@ contains
                 if (c3<(-0.5)) c3 = c3+1.
              end if
              cv(1,1) = c1
-             cv(1,2) = c2
-             cv(1,3) = c3
+             cv(2,1) = c2
+             cv(3,1) = c3
              call cryst_to_cart (1, cv, boxc%at, 1) !cryst vers cart sur cv
-             r2 = cv(1,1)*cv(1,1)+cv(1,2)*cv(1,2)+cv(1,3)*cv(1,3)
+             r2 = cv(1,1)*cv(1,1)+cv(2,1)*cv(2,1)+cv(3,1)*cv(3,1)
              if(r2.gt.tdep2) then
                 ndep=ndep+1
                 inddep(ndep)=i
@@ -1227,10 +1227,10 @@ contains
                       if (c3<(-0.5)) c3 = c3+1.
                    end if
                    cv(1,1) = c1
-                   cv(1,2) = c2
-                   cv(1,3) = c3
+                   cv(2,1) = c2
+                   cv(3,1) = c3
                    call cryst_to_cart (1, cv,boxc%at, 1) !cryst vers cart sur cv
-                   r = sqrt(cv(1,1)*cv(1,1)+cv(1,2)*cv(1,2)+cv(1,3)*cv(1,3))
+                   r = sqrt(cv(1,1)*cv(1,1)+cv(2,1)*cv(2,1)+cv(3,1)*cv(3,1))
                    !                write(uwrt,*)'j', j,r
                    if(r.lt.tvac) then ! i est sur le site d'un atome du crystal de depart
                       natsit(j)=natsit(j)+1

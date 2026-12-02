@@ -41,7 +41,7 @@ contains
 
     real(double) , dimension(15,6) :: tmp
     real(double) , dimension(15,3) :: tmp1
-    real(double) , dimension(1,3) :: cvij, cvik
+    real(double) , dimension(3,1) :: cvij, cvik
     real(double):: coupR(npair)
     real(double) :: phu,sk,dr
     integer::kk
@@ -93,25 +93,9 @@ contains
              cycle
           else
              ij=ipo(atcf%ityp(i),atcf%ityp(j))
-             call vect_dist(atcf,celcf,boxcf,i,j,VJI=cvij(1,:), lperiod=boxcf%lperiod,rum=CoupR(ij)&
+             call vect_dist(atcf,celcf,boxcf,i,j,VJI=cvij(:,1), lperiod=boxcf%lperiod,rum=CoupR(ij)&
                   &,linter=linter,dist=rij)
              if (.not.linter) cycle
-!!$
-!!$             do l=1,3
-!!$                Xij(l)= xp(l,i)-xp(l,j)
-!!$             end do
-!!$             do l=1,3
-!!$                if (Xij(l)>0.5) Xij(l)=Xij(l)-1.
-!!$                if (Xij(l)<(-0.5)) Xij(l)=Xij(l)+1.
-!!$                cvij(1,l) = Xij(l)
-!!$             end do
-!!$             call cryst_to_cart(1,cvij,at,1)
-!!$             rij2=cvij(1,1)**2+cvij(1,2)**2+cvij(1,3)**2
-!!$             !                  write(uwrt,*)i,j,rij2
-!!$             if (rij2>CoupR(ij)**2) then         !borne sup de Lisa Porter 89
-!!$                !if (rij2>(Rter(ij)+CoupR(ij))**2) then   !borne sup de Tersoff 88
-!!$                cycle
-!!$             else
                 !CRC ortho seulement
                 if(lnemd) XijdotF=cvij(1,1)*Fnemd
                 n=nter(atcf%ityp(i))
@@ -124,26 +108,9 @@ contains
                       cycle
                    else
                       ik=ipo(atcf%ityp(i),atcf%ityp(k))
-                      call vect_dist(atcf,celcf,boxcf,i,k,VJI=cvik(1,:), lperiod=boxcf%lperiod,rum=CoupR(ik)&
+                      call vect_dist(atcf,celcf,boxcf,i,k,VJI=cvik(:,1), lperiod=boxcf%lperiod,rum=CoupR(ik)&
                            &,linter=linterik,dist=rik)
 
-!!$                      ! CONDITIONS PERIODIQUES
-!!$                      do l=1,3
-!!$                         Xik(l)= xp(l,i)-xp(l,k)
-!!$                      end do
-!!$                      do l=1,3
-!!$                         if (XiK(l)>0.5) Xik(l)=Xik(l)-1.
-!!$                         if (XiK(l)<(-0.5)) Xik(l)=Xik(l)+1.
-!!$                         cvik(1,l) = Xik(l)
-!!$                      end do
-!!$                      !                       write(uwrt,*)'cvik'
-!!$                      !                       write(uwrt,*)cvik(1,:)
-!!$                      call cryst_to_cart(1,cvik,at,1)
-!!$                      rik2=cvik(1,1)**2+cvik(1,2)**2+cvik(1,3)**2
-!!$                      if (rik2>CoupR(ik)**2) then               !borne sup de Lisa Porter 89
-!!$                         !if (rik2>(Rter(ik)+CoupR(ik))**2) then     !borne sup de Tersoff 88
-!!$                         cycle
-!!$                      else
                       ! ne prend en compte que les k voisin de la paire ij
                       if (.not.linterik) cycle
                       n_voisin = n_voisin + 1
@@ -152,10 +119,10 @@ contains
                       tmp(n_voisin,1) = rik                                                   ! rik
                       call facteur_amortissement (rik, ik, fc= tmp(n_voisin,2) )              ! fc(rik)
                       tmp(n_voisin,3) = exp(lambda3(ik)**3*(rij-rik)**3)                      ! exponentiel
-                      tmp(n_voisin,4) = (cvij(1,1)*cvik(1,1)+cvij(1,2)*cvik(1,2)+cvij(1,3)*cvik(1,3))/(rij*rik)
+                      tmp(n_voisin,4) = (cvij(1,1)*cvik(1,1)+cvij(2,1)*cvik(2,1)+cvij(3,1)*cvik(3,1))/(rij*rik)
                       ! cos theta ijk
                       call facteur_angulaire(tmp(n_voisin,4), atcf%ityp(i), g = tmp(n_voisin,5))   ! g(cos_theta)
-                      tmp1(n_voisin,1)=cvik(1,1) ; tmp1(n_voisin,2)=cvik(1,2) ; tmp1(n_voisin,3)=cvik(1,3)
+                      tmp1(n_voisin,1)=cvik(1,1) ; tmp1(n_voisin,2)=cvik(2,1) ; tmp1(n_voisin,3)=cvik(3,1)
                       
                       sui_ij = sui_ij + tmp(n_voisin,2)*tmp(n_voisin,5)*tmp(n_voisin,3)       ! sui ij
                       
@@ -177,8 +144,8 @@ contains
                 if(n_voisin==0) then
                    Scal_FiVi=0. ; Scal_FjVj=0.
                    do l=1,3
-                      paire_ij = -0.5*dfc_rij*(fr_rij+bij*fa_rij)/rij*cvij(1,l) & 
-                           +0.5*fc_rij*(lambda1(ij)*fr_rij+lambda2(ij)*bij*fa_rij)/rij*cvij(1,l)
+                      paire_ij = -0.5*dfc_rij*(fr_rij+bij*fa_rij)/rij*cvij(l,1) & 
+                           +0.5*fc_rij*(lambda1(ij)*fr_rij+lambda2(ij)*bij*fa_rij)/rij*cvij(l,1)
 
                       atcf%fp(l,i) = atcf%fp(l,i) + paire_ij
                       atcf%fp(l,j) = atcf%fp(l,j) - paire_ij
@@ -190,21 +157,21 @@ contains
                       !Contrainte
                       if (test_sigma.EQV..true.) then 
                          do m=1,3
-                            sigcalfo(l,m)=sigcalfo(l,m) + paire_ij*cvij(1,m)/boxcf%volu
+                            sigcalfo(l,m)=sigcalfo(l,m) + paire_ij*cvij(m,1)/boxcf%volu
                          end do
                       end if
                    end do
                    if (lcalcjq) then
                       do l=1,3
-                         jq(l) = jq(l) - Scal_FjVj*(cvij(1,l))
+                         jq(l) = jq(l) - Scal_FjVj*(cvij(l,1))
                       end do
                    end if
 
                 else
                    Scal_FiVi=0. ; Scal_FjVj=0.
                    do l=1,3
-                      paire_ij = -0.5*dfc_rij*(fr_rij+bij*fa_rij)/rij*cvij(1,l) & 
-                           +0.5*fc_rij*(lambda1(ij)*fr_rij+lambda2(ij)*bij*fa_rij)/rij*cvij(1,l)
+                      paire_ij = -0.5*dfc_rij*(fr_rij+bij*fa_rij)/rij*cvij(l,1) & 
+                           +0.5*fc_rij*(lambda1(ij)*fr_rij+lambda2(ij)*bij*fa_rij)/rij*cvij(l,1)
 
                       atcf%fp(l,i) = atcf%fp(l,i) + paire_ij
                       atcf%fp(l,j) = atcf%fp(l,j) - paire_ij
@@ -215,7 +182,7 @@ contains
                       !Contrainte
                       if (test_sigma.EQV..true.) then  
                          do m=1,3
-                            sigcalfo(l,m)=sigcalfo(l,m) + paire_ij*cvij(1,m)/boxcf%volu
+                            sigcalfo(l,m)=sigcalfo(l,m) + paire_ij*cvij(m,1)/boxcf%volu
                          end do
                       end if
                    end do
@@ -224,7 +191,7 @@ contains
                    !write(uwrt,*)
                    if (lcalcjq) then
                       do l=1,3
-                         jq(l) = jq(l) - Scal_FjVj*(cvij(1,l))
+                         jq(l) = jq(l) - Scal_FjVj*(cvij(l,1))
                       end do
                    end if
                    !*********************************************************************************************
@@ -241,39 +208,23 @@ contains
                       g_cos = tmp(nk,5)
                       call facteur_angulaire (cos_theta, atcf%ityp(i), dg= dg_cos)
                       Scal_FijVi=0. ; Scal_FijVj=0. ; Scal_FikVi=0. ; Scal_FikVk=0.
-                      cvik(1,:)=tmp1(nk,:)
+                      cvik(:,1)=tmp1(nk,:)
                       if(lnemd) XikdotF=tmp1(nk,1)*Fnemd*boxcf%zl(1)
                       do l=1,3
-                         !                          cvik(1,l) = tmp1(nk,l)
-                         !                          write(uwrt,*)'cvik l',cvik(1,l),l
-
-                         !                              triplet_ij = 0.5*fc_rij*fa_rij*0.5*psi(ij)*beta(atcf%ityp(i))**n*sui_ij**(n-1)*&
-                         !                                   (1.+beta(atcf%ityp(i))**n*sui_ij**n)**(-(1.+2.*n)/(2.*n)) * &   
-                         !                                   (3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rij*cvij(1,l) &
-                         !                                   +fc_rik*dg_cos*exponentiel* &
-                         !                                   (cvik(1,l)/(rij*rik)-cos_theta*cvij(1,l)/rij**2))
-                         !                              
-                         !                              
-                         !                              triplet_ik = 0.5*fc_rij*fa_rij*0.5*psi(ij)*beta(atcf%ityp(i))**n*sui_ij**(n-1)*&
-                         !                                   (1.+beta(ityp(i))**n*sui_ij**n)**(-(1.+2.*n)/(2.*n)) * &
-                         !                                   (-3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rik*cvik(1,l) &
-                         !                                   +dfc_rik*g_cos*exponentiel/rik*cvik(1,l) &
-                         !                                   +fc_rik*dg_cos*exponentiel* &
-                         !                                   (cvij(1,l)/(rij*rik)-cos_theta*cvik(1,l)/rik**2))
 
                          triplet_ij = 0.5*fc_rij*fa_rij*deltater(atcf%ityp(i))*n*psi(ij)*beta(atcf%ityp(i))**n*sui_ij**(n-1)*&
                               (1.+beta(atcf%ityp(i))**n*sui_ij**n)**(-deltater(atcf%ityp(i))-1.) * &   
-                              (3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rij*cvij(1,l) &
+                              (3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rij*cvij(l,1) &
                               +fc_rik*dg_cos*exponentiel* &
-                              (cvik(1,l)/(rij*rik)-cos_theta*cvij(1,l)/rij**2))
+                              (cvik(l,1)/(rij*rik)-cos_theta*cvij(l,1)/rij**2))
 
 
                          triplet_ik = 0.5*fc_rij*fa_rij*deltater(atcf%ityp(i))*n*psi(ij)*beta(atcf%ityp(i))**n*sui_ij**(n-1)*&
                               (1.+beta(atcf%ityp(i))**n*sui_ij**n)**(-deltater(atcf%ityp(i))-1.)* &
-                              (-3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rik*cvik(1,l) &
-                              +dfc_rik*g_cos*exponentiel/rik*cvik(1,l) &
+                              (-3.*lambda3(ik)**3*fc_rik*(rij-rik)**2*g_cos*exponentiel/rik*cvik(l,1) &
+                              +dfc_rik*g_cos*exponentiel/rik*cvik(l,1) &
                               +fc_rik*dg_cos*exponentiel* &
-                              (cvij(1,l)/(rij*rik)-cos_theta*cvik(1,l)/rik**2))
+                              (cvij(l,1)/(rij*rik)-cos_theta*cvik(l,1)/rik**2))
 
                          atcf%fp(l,i) = atcf%fp(l,i) + triplet_ij
                          atcf%fp(l,j) = atcf%fp(l,j) - triplet_ij
@@ -282,33 +233,18 @@ contains
                          if(lnemd) fpnemd(l)=fpnemd(l)+triplet_ij*XijdotF
                          if(lnemd) fpnemd(l)=fpnemd(l)+triplet_ik*XikdotF
 
-                         !Flux
-!!$                            if (lcalcjq) then
-!!$                               Scal_FijVj=Scal_FijVj - triplet_ij*vp(l,j)
-!!$                               Scal_FikVk=Scal_FikVk - triplet_ik*vp(l,k)
-!!$                            end if
-                         !Contrainte
-                         !write(uwrt,*)'sig AV l',l
                          !write(uwrt,*)sig
                          if (test_sigma.EQV..true.) then  
                             do m=1,3
-                               sigcalfo(l,m)=sigcalfo(l,m) + triplet_ij*cvij(1,m)/boxcf%volu
-                               sigcalfo(l,m)=sigcalfo(l,m) + triplet_ik*cvik(1,m)/boxcf%volu
+                               sigcalfo(l,m)=sigcalfo(l,m) + triplet_ij*cvij(m,1)/boxcf%volu
+                               sigcalfo(l,m)=sigcalfo(l,m) + triplet_ik*cvik(m,1)/boxcf%volu
                             end do
                          end if
-                         !write(uwrt,*)i,j,k,'T'
-                         !write(uwrt,*)sig
-                         !write(uwrt,*)'tik tik'
-                         !write(uwrt,*)triplet_ij,triplet_ik
-                         !write(uwrt,*)'cvij cvik'
-                         !                       do m=1,3
-                         !write(uwrt,*)cvij(1,m),cvik(1,m)
-                         !                       end do
 
                       end do
                       if (lcalcjq) then
                          do l=1,3
-                            jq(l) = jq(l) - Scal_FijVj*(cvij(1,l)) - Scal_FikVk*(cvik(1,l))
+                            jq(l) = jq(l) - Scal_FijVj*(cvij(l,1)) - Scal_FikVk*(cvik(l,1))
                          end do
                       end if
                    end do Tloop2at3
@@ -322,8 +258,8 @@ contains
                    !                       write(uwrt,*)'rij roff',rij,roff2(ij),pot(1,l,kk)
                    potiszbl = potiszbl+0.5*(pot(1,ij,kk)+ rij*(dr*(pot(2,ij,kk)+dr*(pot(3,ij,kk) +dr*(pot(4,ij,kk))))))
                    phu = -1.0*(pot(2,ij,kk)+dr*(2.0*pot(3,ij,kk)+dr*(3.0*pot(4,ij,kk))))
-                   atcf%fp(:,i)=atcf%fp(:,i)+0.5*phu*cvij(1,:)/rij
-                   atcf%fp(:,j)=atcf%fp(:,j)-0.5*phu*cvij(1,:)/rij
+                   atcf%fp(:,i)=atcf%fp(:,i)+0.5*phu*cvij(:,1)/rij
+                   atcf%fp(:,j)=atcf%fp(:,j)-0.5*phu*cvij(:,1)/rij
                    !
                 end if
 

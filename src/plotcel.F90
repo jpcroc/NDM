@@ -159,15 +159,15 @@ module plottpcel_mod
 !!  end subroutine build_sphere
   
     integer::iko,kos,i1,i2,i3,ic,ndom,idom
-    real(double)::dist,posr(3),cv(1,3),distm,edge(3)
+    real(double)::dist,posr(3),cv(3,1),distm,edge(3)
     if ((any(sphere%posplt(:).gt.1)).or.(any(sphere%posplt(:).lt.0))) then
        write(uwrt,*)' check 0<=POSPLT <=1'
        call arret_ndm
     end if
 
-    cv(1,:)=sphere%posplt
+    cv(:,1)=sphere%posplt
     call cryst_to_cart(1,cv,box%at,1)
-    posr=cv(1,:)
+    posr=cv(:,1)
     distm=0.    
     do i1=0,1
        do i2=0,1
@@ -175,17 +175,17 @@ module plottpcel_mod
              do ic=1,3
                 edge(ic)=i1*box%at(ic,1)+i2*box%at(ic,2)+i3*box%at(ic,3)
              end do
-             cv(1,:)=posr(:)-edge(:)
+             cv(:,1)=posr(:)-edge(:)
              call cryst_to_cart (1, cv, box%bg, -1) !cart vers cryst cryst vers cart sur cv
              do ic=1,3
                 if (box%ipbc(ic)==1) then
-                   if ( (cv(1,ic).GT.0.5d0).OR.(cv(1,ic).LT.-0.5d0) )then
-                      cv(1,ic) = cv(1,ic) - Dble(Nint(cv(1,ic)))
+                   if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                      cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
                    end if
                 end if
              end do
              call cryst_to_cart (1, cv, box%at, 1) !cryst vers cart sur c
-             dist=norm2(cv(1,:)) ! dist en cm
+             dist=norm2(cv(:,1)) ! dist en cm
              distm=max(distm,dist)
 
           end do
@@ -205,17 +205,17 @@ module plottpcel_mod
     do iko=1,celcf%noxyz
        if ((celcf%nato(iko)==0).or.(celcf%isghost(iko))) cycle
        edge(:)=celcf%edge(iko,box)
-       cv(1,:)=edge(:)-posr(:)
+       cv(:,1)=edge(:)-posr(:)
        call cryst_to_cart (1, cv, box%bg, -1) !cart vers cryst cryst vers cart sur cv
        do ic=1,3
           if (box%ipbc(ic)==1) then
-             if ( (cv(1,ic).GT.0.5d0).OR.(cv(1,ic).LT.-0.5d0) )then
-                cv(1,ic) = cv(1,ic) - Dble(Nint(cv(1,ic)))
+             if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
              end if
           end if
        end do
        call cryst_to_cart (1, cv, box%at, 1) !cryst vers cart sur c
-       dist=norm2(cv(1,:)) ! dist en cm
+       dist=norm2(cv(:,1)) ! dist en cm
        idom=1+int(dist/sphere%rplt)
        sphere%ncs(idom)=sphere%ncs(idom)+1
     end do
@@ -225,17 +225,17 @@ module plottpcel_mod
     do iko=1,celcf%noxyz
        if ((celcf%nato(iko)==0).or.(celcf%isghost(iko))) cycle
        edge(:)=celcf%edge(iko,box)
-       cv(1,:)=edge(:)-posr(:)
+       cv(:,1)=edge(:)-posr(:)
        call cryst_to_cart (1, cv, box%bg, -1) !cart vers cryst cryst vers cart sur cv
        do ic=1,3
           if (box%ipbc(ic)==1) then
-             if ( (cv(1,ic).GT.0.5d0).OR.(cv(1,ic).LT.-0.5d0) )then
-                cv(1,ic) = cv(1,ic) - Dble(Nint(cv(1,ic)))
+             if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
              end if
           end if
        end do
        call cryst_to_cart (1, cv, box%at, 1) !cryst vers cart sur c
-       dist=norm2(cv(1,:)) ! dist en cm
+       dist=norm2(cv(:,1)) ! dist en cm
        idom=1+int(dist/sphere%rplt)
        sphere%ncs(idom)=sphere%ncs(idom)+1
 !       write(uwrt,*)'idom',idom,ndom,sphere%ncs(idom),sphere%maxncs

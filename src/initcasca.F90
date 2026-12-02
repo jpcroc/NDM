@@ -54,7 +54,7 @@ contains
     integer ::  expos, imax
     real(double) :: tifac1, tifac2, lts, tseuil, vmax2
     real(double), dimension(:),allocatable :: vpmod2
-    real(double) :: masstot, vpi(3),cv(1,3),dmin
+    real(double) :: masstot, vpi(3),cv(3,1),dmin
 
     integer :: seed_size,isl,iproc
     integer, dimension(:), allocatable :: iseedt
@@ -92,10 +92,10 @@ contains
           allocate(dclose(0:nprocspace-1))
           allocate(indclose(0:nprocspace-1))
           indclose(:)=0;dclose(:)=0
-          cv(1,1)=xx0;       cv(1,2)=yy0;       cv(1,3)=zz0;
+          cv(1,1)=xx0;       cv(3,1)=yy0;       cv(3,1)=zz0;
           call cryst_to_cart (1, cv, boxndm%at, 1) !cryst vers cart sur cv
           
-          call closest_at(cv(1,:),atcf,celndm,boxndm,lperiod,iclose=indclose(myidsp),dist=dclose(myidsp),itypt=itko)
+          call closest_at(cv(:,1),atcf,celndm,boxndm,lperiod,iclose=indclose(myidsp),dist=dclose(myidsp),itypt=itko)
 !          write(uwrt,*)'closest',indclose(myidsp),dclose(myidsp)
 #ifdef PARA
           call comm_space%sum(dclose)

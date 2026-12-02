@@ -22,7 +22,7 @@ contains
     real(double),optional,intent(in)::rum
     real(double),optional,intent(out)::dist
 
-    real(double)::xpnp(3,2),xp(3,2),cv(1,3),dx2(3)
+    real(double)::xpnp(3,2),xp(3,2),cv(3,1),dx2(3)
     integer::ic,ic2
     real(double)::distance
 
@@ -41,29 +41,29 @@ contains
                 XJI(ic)=XJI(ic)+boxcf%at(ic,ic2)*celcf%deltadist(ic2,indcv,atcf%ielat(i))
              end do
           else
-             cv(1,:) = XJI(:)
+             cv(:,1) = XJI(:)
              call cryst_to_cart (1, cv, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv
              if (boxcf%ipbc(ic2)==1) then
-                if ( (cv(1,ic2).GT.0.5d0).OR.(cv(1,ic2).LT.-0.5d0) )then
-                   cv(1,ic2) = cv(1,ic2) - Dble(Nint(cv(1,ic2)))
+                if ( (cv(ic2,1).GT.0.5d0).OR.(cv(ic2,1).LT.-0.5d0) )then
+                   cv(ic2,1) = cv(ic2,1) - Dble(Nint(cv(ic2,1)))
                 end if
              end if
              call cryst_to_cart (1, cv, boxcf%at, 1) !cryst vers cart sur cv
-             XJI(:)=cv(1,:)
+             XJI(:)=cv(:,1)
           end if
        end do
     else
-       cv(1,:) = XJI(:)
+       cv(:,1) = XJI(:)
        call cryst_to_cart (1, cv, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv
        do ic=1,3
           if (boxcf%ipbc(ic)==1) then
-             if ( (cv(1,ic).GT.0.5d0).OR.(cv(1,ic).LT.-0.5d0) )then
-                cv(1,ic) = cv(1,ic) - Dble(Nint(cv(1,ic)))
+             if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
              end if
           end if
        end do
        call cryst_to_cart (1, cv, boxcf%at, 1) !cryst vers cart sur cv
-       XJI(:)=cv(1,:)
+       XJI(:)=cv(:,1)
     end if
     if (present(VJI))VJI=XJI
     if (present(rum)) then
@@ -129,7 +129,6 @@ loopi :    do i=1,atcf%im
        call notperiod(2,xp,xpnp,boxcf%at,boxcf%bg,lperiod)
        XJI(:)= xpnp(:,1)-xpnp(:,2)
        !    if ((celcf%noxyz.ne.1).and.(i1.ge.1).and.(i1.le.27)) then
-!       cv(1,:) = XJI(:)
        call cryst_to_cart (1, XJI, boxcf%bg, -1) !cart vers cryst 
        do ic=1,3
           if (boxcf%ipbc(ic)==1) then
