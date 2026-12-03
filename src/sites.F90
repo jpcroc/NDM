@@ -1,0 +1,348 @@
+module sitesconfig
+   USE arret_ndm_mod,only:arret_ndm
+  USE T_kind_param_m,only:double,long
+  use gen_com_m,only:uwrt,lwrt,rang,lspacendm
+  use cellconfig,only:cell_config
+#ifdef PARA
+  use mpi
+  USE Tpara,only:NDM_MPI_REAL_DOUBLE,ierr,mpi_communicator,endmpi,nprocspace
+use newunit_mod,only:newunit
+ USE atomconfig,only : atom_config
+ use boxconfig,only:box_config
+ 
+#endif
+  use paraconfig,only:para_config
+  use Tpara,only:mpi_communicator,endmpi
+  USE var_pot,only:ntyp
+  implicit none
+#ifdef PARA
+  integer,dimension(MPI_STATUS_SIZE):: status  ! statut de la communication
+#endif
+  integer,parameter::maxocc=4
+
+  type sites_config ! type minimal des configurations atomiques. Tous les composants seront toujours alloué (im_glob seulement si PARA)
+     integer::ims=0,ims_glob ! im nb de sites sur le proc, taille des tableaux sur le proc, im_glob nombre d'atomes en tout,imm_glob, taille des tableaux complets
+     real(double),allocatable:: xps(:,:) ! positions des sites (3,ims) en coordonnées REDUITES
+     real(double),allocatable:: vSat(:,:) ! vecteur joignant le site à son atome (n'a de sens que quand il y en a 1 seul)
+     real(double):: shiftm(3) ! moyennes des vecteurs joignant le site l'atome qui l'occupe !(3)
+     integer,allocatable :: occ(:) !occupations des sites
+     integer,allocatable :: iats(:,:) !indice des atomes dans le site (1:occ(i),i)
+     integer,allocatable :: typats(:,:) ! types des atomes du site (1:occ(i),i)
+     integer,allocatable :: typsite(:) ! types du site (i)
+     
+     integer,allocatable :: occor(:) !occupations des sites
+     integer,allocatable :: iatsor(:,:) !indice des atomes dans le site (1:occ(i),i)
+     integer,allocatable :: typatsor(:,:) ! types des atomes du site (1:occ(i),i)
+     integer,allocatable :: typsiteor(:) ! types du site (i)
+     
+     integer,allocatable :: occcur(:) !occupations des sites
+     integer,allocatable :: iatscur(:,:) !indice des atomes dans le site (1:occ(i),i)
+     integer,allocatable :: typatscur(:,:) ! types des atomes du site (1:occ(i),i)
+     integer,allocatable :: typsitecur(:) ! types du site (i)
+     
+     integer,allocatable ::indchange(:)
+     integer::nchange
+     integer,allocatable::ielat(:)
+     
+   contains
+     procedure, pass::build_from_atconf
+     procedure, pass::build_from_gin
+     procedure, pass::fillandcheck
+     procedure, pass::shift
+     procedure, private::alloc
+
+
+  end type sites_config
+contains
+  !initialisations
+  subroutine build_from_atconf(sites, atcf,boxcf,occm)
+    class(atom_config),intent(in)::atcf
+    class(box_config),intent(in)::boxcf
+    integer,intent(in),optional ::occm
+    class (sites_config)::sites
+    real(double),allocatable::xpwork(:,:)
+    integer::i,ic,ims
+    ims=atcf%im
+    allocate(xpwork(1:3,1:ims))
+    xpwork=atcf%xp(:,1:ims)
+    call cryst_to_cart(ims, xpwork, boxcf%bg, -1)
+    if (present(occm)) then 
+       call alloc(sites,ims,occm)
+    else
+       call alloc(sites,ims)
+    end if
+    sites%occ(:)=1
+    sites%occor(:)=1
+    do i=1,ims
+       sites%iatsor(1,i)=i
+       sites%iats(1,i)=i
+    end do
+    sites%xps(:,1:ims)=xpwork(:,1:ims)
+    sites%typats(1,1:ims)=atcf%ityp(1:ims)
+    sites%typatsor(1,1:ims)=atcf%ityp(1:ims)
+
+    sites%typatscur= sites%typatsor
+    sites%iatscur= sites%iatsor
+    sites%occcur= sites%occor
+
+  end subroutine build_from_atconf
+
+
+  subroutine build_from_gin(sites, ginfile,occmr)
+    character,intent(in) :: ginfile*80
+    integer,intent(in),optional ::occmr
+    class (sites_config)::sites
+    integer::lat(3)
+    real(double)::xpr(3)
+    integer,allocatable::occr(:),itypr(:,:)
+    integer::occm
+    integer::i,ic,ims,lugin,imr,i1,i2,i3,ir
+    character(len=1000)  :: ligne
+    integer :: il, ntl,nmots
+    
+    call newunit(lugin)
+    open(unit=lugin, file=ginfile, status='unknown')
+
+    read (lugin, *) lat(1), lat(2), lat(3)
+    read(lugin,*);    read(lugin,*);    read(lugin,*)
+    read(lugin,*)imr
+    ims=lat(1)*lat(2)*lat(3)*imr
+!    allocate(xpwork(1:3,1:ims)
+    occm=maxocc
+    if (present(occmr))occm=occmr
+    call alloc(sites,ims,occm)
+
+    i=0
+    do i1=1,lat(1)
+       do i2=1,lat(2)
+          do i3=1,lat(3)
+             do ir=1,imr
+                i=i+1
+                read(lugin, '(a)') ligne
+                ligne = ' ' // ligne
+                ntl = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
+                ntl=nmots-3
+                if (ntl.gt.occm) then
+                   write(uwrt,*)'trop de ligne dans ce site augmenter maxxocc à la compilation'
+                   call arret_ndm
+                end if
+                sites%occ(i)=ntl
+                read(ligne, *) xpr(1:3), sites%typats(1:ntl,i)
+                do ic=1,3
+                   sites%xps(ic,i)=xpr(ic)/lat(ic)
+                end do
+             end do
+          end do
+       end do
+    end do
+    sites%occor(:)=sites%occ(:)    
+    sites%typatsor(:,1:ims)= sites%typats(:,1:ims)
+
+    sites%typatscur= sites%typatsor
+    sites%iatscur= sites%iatsor
+    sites%occcur= sites%occor
+    
+  end subroutine build_from_gin
+
+  subroutine alloc(sites,ims,occmr)
+    integer,intent(in)::ims
+    class (sites_config)::sites
+    integer,optional::occmr
+    integer::occm
+    occm=maxocc
+    if (present(occmr))occm=occmr
+    
+    sites%ims=ims
+    allocate(sites%xps(3,ims))
+    allocate(sites%vSat(3,ims))
+
+    allocate(sites%ielat(ims))
+    
+    allocate(sites%occ(ims))
+    allocate(sites%occor(ims))
+    allocate(sites%occcur(ims))
+    
+    allocate(sites%typsite(ims))
+    allocate(sites%typsiteor(ims))
+    allocate(sites%typsitecur(ims))
+    
+    allocate(sites%iats(occm,ims))
+    allocate(sites%iatsor(occm,ims))
+    allocate(sites%iatscur(occm,ims))
+    
+    allocate(sites%typats(occm,ims))
+    allocate(sites%typatsor(occm,ims))
+    allocate(sites%typatscur(occm,ims))
+    
+    sites%shiftm(:)=0
+  end subroutine alloc
+
+
+  subroutine fillandcheck(sites,atcf,celcf,boxcf)
+    class(sites_config)::sites
+    class(cell_config), intent(inout):: celcf
+    class(atom_config),intent(inout)::atcf
+    class(box_config),intent(inout)::boxcf
+
+    integer::is,ic,i,koo,i1,occs,nocc1,iv,ko1,sitei
+    real(double)::xpnp(3,1),cv(3,1),xp(3,1),vsatc(3),distis,distmin
+    logical::memeat
+    
+    if(celcf%icaltabt.ne.atcf%icaltabt) then
+       write (uwrt,*)'incoherence dans icaltabt FILL SITES',celcf%icaltabt,atcf%icaltabt
+       call arret_ndm(.true.)
+    end if
+    call caltabtS(celcf,sites,boxcf%lperiod,boxcf)
+    sites%occ(:)=0
+    do i=1,atcf%im
+       koo = sites%ielat(i)                          ! Numero de la cellule
+       distmin=1000
+       sitei=0
+       do is=1,sites%ims
+          do i1 = 0, celcf%ncelvois(koo)
+             ko1 = celcf%ncel(koo,i1)
+             if (ko1==sites%ielat(is)) then
+                xp(:,1)=atcf%xp(:,i)
+                call notperiod(1,xp,xpnp,boxcf%at,boxcf%bg,boxcf%lperiod)         
+                call cryst_to_cart (1, xpnp, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv
+                cv(:,1)= xpnp(:,1)-sites%xps(:,is)
+                do ic=1,3
+                   if (boxcf%ipbc(ic)==1) then
+                      if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                         cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
+                      end if
+                   end if
+                end do
+                call cryst_to_cart (1, cv, boxcf%at, 1) !cryst vers cart sur cv
+                distis=norm2(cv(:,1))
+                if (distis.lt.distmin) then
+                   distmin=distis
+                   sitei=is
+                   vsatc(:)=cv(:,1)
+                end if
+             end if
+          end do
+       end do
+       is=sitei
+       sites%occ(is)=sites%occ(is)+1
+       occs=sites%occ(is)
+       sites%iats(occs,is)=i
+       sites%typats(occs,is)=atcf%ityp(i)
+       sites%vSat(:,is)=vsatc  ! n'a de sens que pour occ=1
+    end do
+
+    do is=1,sites%ims
+       nocc1=0
+       if ((sites%occor(is)==1).and.(sites%occ(is)==1)) then
+          nocc1=nocc1+1
+          sites%shiftm(1:3)=sites%shiftm(1:3)+sites%vSat(1:3,is)
+       end if
+       sites%shiftm(1:3)=sites%shiftm(1:3)/nocc1
+
+       if(sites%occ(is).ne.sites%occcur(is)) then
+          write(uwrt,*)'change in site occupation NUMBER',is
+          write(uwrt,*)' occupations before after',sites%occcur(is),sites%occ(is)
+          write(uwrt,*)' occupation types before',sites%typatscur(1:sites%occcur(is),is)
+          write(uwrt,*)' occupation types after',sites%typats(1:sites%occ(is),is)
+       else
+          memeat = all([(count(sites%typats == iv) == count(sites%typatscur == iv), iv = 1, ntyp)])
+          if (.not.memeat) then
+             write(uwrt,*)'change in site occupations NATURE',is
+             block
+               integer, allocatable :: h(:)
+               integer :: lo, hi,iatl
+
+               lo = min(minval(sites%typats), minval(sites%typatscur))
+               hi = max(maxval(sites%typats), maxval(sites%typatscur))
+               allocate(h(lo:hi))
+               h = 0
+               do iatl = 1, sites%occ(is)
+                  h(sites%typats(iatl,is)) = h(sites%typats(iatl,is)) + 1
+                  h(sites%typatscur(iatl,is)) = h(sites%typatscur(iatl,is)) - 1
+               end do
+               do iv = lo, hi
+                  if (h(iv) /= 0) write(uwrt,*) 'valeur', iv, ' : nb dans sites%typats - nb dans sites%typatscur =', h(iv)
+               end do
+             end block
+          end if
+       end if
+    end do
+    sites%occcur=sites%occ    
+    sites%typatscur=sites%typats
+    sites%iatscur(:,:)=sites%iats(:,:)
+    
+  end subroutine fillandcheck
+  
+  subroutine shift(sites)
+    class(sites_config)::sites
+  end subroutine shift
+
+
+  subroutine caltabtS (cell,sites,lperiod,boxcf)
+    USE notperiod_mod,only: notperiod
+    USE cryst_to_cart_mod,only: cryst_to_cart
+    use gen_com_m,only:uwrt,lwrt,lspacendm
+#ifdef PARA
+    USE Tpara,only:comm_space
+#endif
+
+    class(cell_config), intent(inout):: cell
+    class(sites_config),intent(inout)::sites
+    class(box_config),intent(inout)::boxcf
+    logical,intent(in)::lperiod
+
+    integer :: i,  koo,kxyz(3)
+    real(double) :: auxyz(3)
+    real(double), dimension(:,:), allocatable :: xpnp !
+    integer::iml,midnox(3)
+    integer::indor,ic,ko1
+
+    midnox(:)=(cell%nox(:)+1)/2
+    iml=sites%ims
+    if (cell%noxyz==1) then
+       do i = 1, iml
+          sites%ielat(i) = 1
+       end do
+    else
+       ALLOCATE(xpnp(3,iml))
+       call notperiod(iml,sites%xps,xpnp,boxcf%at,boxcf%bg,boxcf%lperiod)       
+       call cryst_to_cart (iml, xpnp, boxcf%bg, -1) ! cart vers cryst
+       if (any(xpnp(:,1:iml).gt.1).or.any(xpnp(:,1:iml).lt.0)) then
+          write(uwrt,*)'PLANTE',rang
+          write(uwrt,*)'caltabtSSS xpnp <0 ou >1 stop'
+          call arret_ndm(.true.)
+       end if
+       do i = 1, iml
+          !     if  ((it.ge.1000).and.(i.lt.20)) write(uwrt,'(I5,3G15.7)')i, xpnp(1,i),xpnp(2,i),xpnp(3,i)
+          do ic=1,3
+             if  (cell%ismall(ic)) then
+                kxyz(ic)=midnox(ic)-1
+             else
+                auxyz(ic) = xpnp(ic,i)*cell%nox(ic)
+                kxyz(ic) = int(auxyz(ic))
+                kxyz(ic) = Modulo(kxyz(ic),cell%nox(ic))
+             end if
+          end do
+          koo = 1+kxyz(1)+cell%nox(1)*(kxyz(2)+cell%nox(2)*kxyz(3))
+
+          IF ( (koo.GT.cell%noxyz).OR.(koo.LT.0) ) THEN
+             WRITE(0,'(a,i0,a,3g20.12)') &
+                  'Problem with SITE ', i, ', x,y,z = ', sites%xps(1:3,i)
+             WRITE(0,'(2(a,i0))') ' koo = ', koo, ' - noxyz = ', cell%noxyz
+             STOP
+          END IF
+          sites%ielat(i) = koo
+       end do
+       DEALLOCATE(xpnp)   ! MODIF CLOUET
+    endif
+    !    do koo=1,cell%noxyz
+    !       write(uwrt,*)'nato',koo,cell%nato(koo)
+    !    end do
+
+
+    return
+  end subroutine caltabtS
+  
+end module sitesconfig
+
+
