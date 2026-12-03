@@ -651,6 +651,7 @@ contains
     else
        ltpcel=cellsource%ltpcel
     end if
+    cellcible%ismall=cellsource%ismall
     call cellcible%init(box,cellsource%nox(1),cellsource%nox(2),cellsource%nox(3),cellsource%natperc,ltpc=ltpcel,latomalloc=latcp)
 
     cellcible%nox(1)=cellsource%nox(1)
@@ -673,6 +674,12 @@ contains
     cellcible%ncel(:,:)=cellsource%ncel(:,:)
     cellcible%deltadist(:,:,:)=cellsource%deltadist(:,:,:)
     cellcible%celsize=cellsource%celsize
+    cellcible%isghost=cellsource%isghost
+
+    if (any(cellsource%ismall(:)))then
+          cellcible%copyof(:)=cellsource%copyof(:)
+       end if
+    
   end subroutine copy
 
   subroutine cococe(celloc,celcomp,box,latomcp,psc)

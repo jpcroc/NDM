@@ -193,7 +193,7 @@ contains
              case(1,3,33,44,11,55)
                 call init_instyp
              end select
-             write(6,*)'CCCCCCCCCCC1',dmtype,ipp
+
 
              call initC1(ipp) ! initialise la configuration N+1
 
@@ -945,8 +945,6 @@ contains
        direction = 0 ! direction = 0 on ajoute un atome, = 1 on retire un atome
        
        call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
-       iloc=1;lchange=.false.;ldistrib=.true.
-       call calfoMCGC(iloc,lchange,ldistrib)
 
 #ifdef PARA
           call mpi_world%barrier
@@ -962,6 +960,18 @@ contains
           config_atom_old_0=atconf_0
           box_old0=boxmcgc_p
           config_cells_old=cells_0
+          iloc=1;lchange=.false.;ldistrib=.true.
+!!$          if (rang==0) then
+!!$             call atconf_0%print(unit=100)
+!!$             call cells_0%print(unit=200)
+!!$          flush (100);      flush (200)
+!!$          else
+!!$             call atconf_1%print(unit=101)
+!!$             call cells_1%print(unit=201)
+!!$             flush (201);          flush (101)
+!!$          end if
+
+          call calfoMCGC(iloc,lchange,ldistrib)
           
           DO i_path = 1, n_path ! boucle à faire pour tous les procs
              if (lmegamaster)then
@@ -987,8 +997,8 @@ contains
                 write(uwrt,*)rang, 'Weff bolztfact',weff*erg2ev,boltzfact
                 Pacc= min(1.,boltzfact)
                 call random_number(rand)
-                Pacc=rand
-                call random_number(rand)
+!                Pacc=1.5
+!                call random_number(rand)
                 if (rand.le.Pacc) then ! acceptation
                    n_accepted=n_accepted+1
                    atconf_0=atconf_1
@@ -1013,7 +1023,7 @@ contains
 
              end if
              
-             call initC1(1)
+             call newC1_152(1)
           end DO
 
 !*****************************************          
@@ -2340,14 +2350,15 @@ contains
              Ek_n = Ek_n + 0.5*atconf_1%vp(ic,i)*atconf_1%vp(ic,i)*cm(atconf_1%ityp(i))
           enddo
        ENDDO
-
        call lambda(direc, ip, protocol)
        !       lambda_mc = 0
-       !write(uwrt,*)'DIRECI',direc, ip,protocol,lambda_mc
+
        U_l_n = (1.d0-lambda_mc)*potist_0 + lambda_mc*potist_1
 
-       H_l_ini = Ek_n + U_l_n 
+       H_l_ini = Ek_n + U_l_n
+!       write(uwrt,*)'L0 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev,U_l_n*erg2ev
        H_l_n   = H_l_ini
+!       write(uwrt,*)'H_l_n ',H_l_n*erg2ev
        !write(15,*)
        !       write(15,'(A15, G25.16E3,A15, G25.16E3,A15, G25.16E3,A15, G25.16E3)') &
        !            &'lambda_mc ' ,lambda_mc,'Ek_n' , Ek_n, 'U_l_n', U_l_n, 'H_l_ini', H_l_ini
@@ -2362,7 +2373,14 @@ contains
 
     aux(:ntyp) = tstep/(cm(:ntyp)*2.d0)
 
-
+    if (pas_lambda_mc==0) then
+       if (direc==0) then
+          Weff=potist_1-potist_0
+       else
+          Weff=potist_0-potist_1
+       end if
+       return
+    end if
     !########################################################################################################################
     !                               Ajout/Retrait d'une particule N+1: système N vers N+1 - direction = 0
     !########################################################################################################################
@@ -2437,12 +2455,14 @@ contains
           write(uwrtl,*)'precalfLG' ; flush(uwrtl)
        end if
        call calfoMCGC(iloc,lchange,ldistrib)
+!       if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev
 !       write(uwrt,*)'MCCDBG4 ', rang
        if (lbigmaster) then
 !          write(uwrt,*)'MCCDBG401 ', rang
           call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
-!          write(uwrt,*)'MCCDBG402 ', rang
+ !         write(uwrt,*)'lambda',lambda_mc
           U_l_n = (1.0-lambda_mc)*potist_0 + lambda_mc*potist_1
+!          if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev ,u_l_n*erg2ev        
           !write(*,*) potist_0, potist_1
           !affichage temperature
           iteration = iteration +1
@@ -2485,13 +2505,18 @@ contains
           H_l_n_m1 = H_l_n
           H_l_n    = Ek_n_plus1  + U_l_n
           dWork = H_l_n - H_l_n_m1
-          !          write(uwrt,*)'compHLN',Ek_n_plus1*erg2ev ,U_l_n*erg2ev
+!          write(uwrt,*)'U_l_n ',U_l_n*erg2ev,Ek_n_plus1*erg2ev
+!          write(uwrt,*)'H_l_n ',H_l_n*erg2ev,H_l_n_m1*erg2ev,H_l_n*erg2ev - H_l_n_m1*erg2ev
+
+          !write(uwrt,*)'compHLN',Ek_n_plus1*erg2ev ,U_l_n*erg2ev
           dQEff  = (Ek_n_1s4-Ek_n) + (Ek_n_plus1-Ek_n_3s4)
-          !          write(uwrt,*)'compqeff', ((Ek_n_1s4-Ek_n) + (Ek_n_plus1-Ek_n_3s4))*erg2ev
+!          write(uwrt,*)'-dqeff',-dqeff*erg2ev          
+          !write(uwrt,*)'compqeff', ((Ek_n_1s4-Ek_n) + (Ek_n_plus1-Ek_n_3s4))*erg2ev
           QEff   = QEff + dQEff
           dWEff  = H_l_n - H_l_n_m1 - dQEff
           WEff   = WEff + dWEff
           work=work+dwork
+!          write(uwrt,*)'dweff dwork',dweff*erg2ev,dwork*erg2ev
      !     if (rang==0)  write(uwrt,'(A,I6, 5G15.7)')'WEFF dW dH dQ',ip,lambda_mc,Weff*erg2ev, dweff*erg2ev,dqeff*erg2ev,dwork*erg2ev
 !          if (protocol == 'MCP') then
              !write(15,'(6A15)') '#lambda_mc ', 'Ek_n_plus1', 'U_l_n',&
@@ -2805,6 +2830,49 @@ contains
 
   end subroutine initC1
 
+  subroutine newC1_152(ipp) !PARAPATH DEFINIR LES POINTEURS atconf_1 et atconf_0
+
+    integer,intent(in)::ipp
+    real(double), allocatable, dimension(:,:) :: cart_vec_1
+
+    integer::i,iplus,iloc
+    logical::lchange,ldistrib
+
+
+    !definir le systeme a N+1 en tirant une position aleatoire pour le N+1eme atome
+!    write(uwrt,*)'ins_typ,dmtype ',ins_typ,dmtype 
+
+
+    allocate (cart_vec_1(3,nbatplus))
+       if (lbigmaster) then
+          atconf_1=atconf_0
+          call  type_switch2
+       end if
+
+#ifdef PARA
+    rgcib=1;rgem=0
+    if (lmaster) then 
+       if(paramcgc%image==0) then !procs N
+          call  atconf_1%send2proc(rgcib,paramcgc%mpi_master)
+       else !procs N+1
+          call  atconf_1%recv(rgem,paramcgc%mpi_master)
+       end if
+    end if
+    if ((nprocspace.gt.1).and.(lspaceNDM.eqv..true.)) then
+       if(paramcgc%image==0) then !procs N
+       else !procs N+1
+          call atconf_1%send2all(0,paramcgc%mpi_image)
+          call caltabtC(cells_1,atconf_1,lperiod,boxmcgc_p,lchktrav=.true.)
+       end if
+
+    end if
+#endif
+       iloc=1;lchange=.false.;ldistrib=.true.
+       call calfoMCGC(iloc,lchange,ldistrib)      
+
+
+  end subroutine newC1_152
+
   !*********************************************************
 
   subroutine initC0(ipp) !PARAPATH DEFINIR LES POINTEURS atconf_1 et atconf_0
@@ -2991,12 +3059,8 @@ contains
     logical::lcalcvois
     real(double)::forcebias(3),potisbias
 
-
-
     ncalls=ncalls+1
     lcalcvois=.false.
-
-
 
     if (iloc==1) then
        if (atconf_0%ltabvois)then
@@ -3791,17 +3855,24 @@ contains
 
     integer,allocatable::indice1(:),indice2(:)
     integer::i,i1,i2,j,jjj,icelj
-
+    integer,save::icall=0
     allocate(indice1(nbatplus))
     allocate(indice2(nbatplus))
 
-
+    icall=icall+1
     call indice_alea (atconf_0, indice1,typswitch1,nbatplus)
     call indice_alea (atconf_0, indice2,typswitch2,nbatplus)
-    
+!!$    if (mod(icall,2)==1) then
+!!$       indice1(1)=72
+!!$       indice2(1)=153
+!!$    else
+!!$       indice2(1)=72
+!!$       indice1(1)=153
+!!$    end if
     do i=1,nbatplus
        i1=indice1(i)
        i2=indice2(i)
+       write(uwrt,*)'CONF0 i1',i1,atconf_0%ityp(i1),'i1',i2,atconf_0%ityp(i2)
        if (atconf_0%ityp(i1).ne.typswitch1) then
           write(uwrt,*)'WTF type_switch1'
           call arret_ndm(.true.)
@@ -3814,7 +3885,7 @@ contains
        atconf_1%vp(:,i2)=atconf_1%vp(:,i2)*cm(typswitch1)/cm(typswitch2)
        atconf_1%ityp(i1)=typswitch2
        atconf_1%vp(:,i1)=atconf_1%vp(:,i1)*cm(typswitch1)/cm(typswitch2)
-       
+       write(uwrt,*)'CONF1 i1',i1,atconf_1%ityp(i1),'i1',i2,atconf_1%ityp(i2)
     end do
   end subroutine type_switch2
 
