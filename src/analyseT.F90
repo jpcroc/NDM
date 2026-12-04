@@ -27,6 +27,7 @@ module analyseT_mod
   use calcdepla_mod,only:calcdepla
   use newunit_mod,only:newunit
   use plottpcel_mod,only:plottpcel
+  use sitesconfig,only:lusesites,sites0
   implicit none
 
 contains
@@ -86,6 +87,12 @@ contains
     else
        uwrtana=uwrt
     end if
+
+    if (lusesites) then
+       call sites0%fillandcheck(atdml,celndm,boxndm)
+    end if
+
+
     if (itloopmax==0) itetemp=0
     if (itesauv.GT.0) then
        if (mod(iteration,itesauv)==0) then 
@@ -523,6 +530,8 @@ contains
           end do
        end if
     end if
+
+    
     return
   end subroutine analyseT
 end module analyseT_mod

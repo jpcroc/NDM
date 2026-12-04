@@ -77,7 +77,7 @@ module montecarlo_mod
   type(atom_config_mc):: config_atom_old_0, config_atom_old_1, config_atom_new_0, config_atom_new_1 !config intermediaire pour suivre l'evolution des systemes: 0 -> syst N, 1 -> syst N+1.
 
 
-  type(box_config_lpr)::boxmcgc , box_new1, box_old1, box_new0, box_old0 !(les 2 dernurs définis uniquement pour bigmasters
+  type(box_config_lpr):: boxmcgc0,box_new1, box_old1, box_new0, box_old0 !(les 2 dernurs définis uniquement pour bigmasters
   type(box_config_lpr),allocatable,target::boxmcgcpath(:)
   type(box_config_lpr),pointer::boxmcgc_p
 
@@ -150,7 +150,7 @@ contains
     !       if (nparapath==1) then
     select type (boxndm)
     type is (box_config_lpr)
-       boxmcgc=boxndm
+       boxmcgc0=boxndm
     end select
     select case (ins_typ)
     case(1,3,33,44,55,11)
@@ -174,7 +174,7 @@ contains
           cells_0=>config_cells_0(ipp)
           atconf_1=>config_atom_1(ipp)
           cells_1=>config_cells_1(ipp)
-          boxmcgc_p=boxmcgc
+          boxmcgc_p=boxmcgc0
           if (idirectionmcgc==0) then
              call atconf_0%init(imdm,imm_glob,ltabvois,rvois=rv)
           else
@@ -188,7 +188,7 @@ contains
              linitpot=.false.
           end if
           if (idirectionmcgc==0) then
-             call init_simple(atconf_0%atom_config_d,cells_0,boxmcgc_p,psc=pscgc,linitpot=linitpot)
+             call init_simple(atconf_0%atom_config_d,cells_0,boxmcgc_p,psc=pscgc,linitpot=linitpot,lconstrsite=.true.)
              select case(ins_typ)
              case(1,3,33,44,11,55)
                 call init_instyp
@@ -198,7 +198,7 @@ contains
              call initC1(ipp) ! initialise la configuration N+1
 
           else
-             call init_simple(atconf_1%atom_config_d,cells_1,boxmcgc_p,psc=pscgc,linitpot=linitpot)
+             call init_simple(atconf_1%atom_config_d,cells_1,boxmcgc_p,psc=pscgc,linitpot=linitpot,lconstrsite=.true.)
              select case(ins_typ)
              case(1,3,33,44,11,55)
                 call init_instyp
@@ -395,11 +395,9 @@ contains
           !recalculer les probas du systeme
           atconf_1=>config_atom_1(1)
           if (direction == 0) then
-             boxmcgc=box_old0
              boxmcgcpath(1)=box_old0
           else
              boxmcgcpath(1)=box_old1
-             boxmcgc=box_old1
           end if
           boxmcgc_p=>boxmcgcpath(1)
           call calcul_proba_des
@@ -417,9 +415,6 @@ contains
              call analyse_montecarlo(config_atom_1(1),config_cells_1(1),boxmcgcpath(1),'SystNP1_init')
           end if !analyse_montecarlo
        end if ! if megamaster
-       !#ifdef PARA
-       !       if (lprahman) call boxmcgc%master2slave(0,mpi_world)
-       !#endif
 
        !il s'agit d'envoyer a tous les procs la direction, le Wprec et les config old et new
        if (lbigmaster) then
@@ -924,7 +919,7 @@ contains
 
 
   subroutine pilot152
-    
+    use sitesconfig,only:sites_config,sites0,lusesites
     real(double)::beta, boltzfact,rand,Pacc,kindum,acceptance_rate,pressF,qeff,tempf
     character :: extension*9
     character(len=:), allocatable  :: name_file
@@ -972,12 +967,14 @@ contains
 !!$          end if
 
           call calfoMCGC(iloc,lchange,ldistrib)
-          
+          if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p)          
           DO i_path = 1, n_path ! boucle à faire pour tous les procs
+             
              if (lmegamaster)then
                 write(uwrt,*)
                 write(uwrt,*)'path ',i_path
              end if
+             if (i_path.gt.1) call newC1_152(1)
              ipp=1
 !             call atconf_0%print(unit=200+rang,caracT='xfi')
 !             call atconf_1%print(unit=300+rang,caracT='xfi')
@@ -1011,6 +1008,8 @@ contains
                    name_file=name_file//trim(extension)
                    call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
                    write(uwrt,*)'ACCEPT', n_accepted,i_path
+                   if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p)
+
                 else   ! rejet retour au départ
                    atconf_0=config_atom_old_0
                    cells_0= config_cells_old
@@ -1020,10 +1019,11 @@ contains
                 end if
                 acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
                 write(uwrt,*)'TAUX ', n_accepted,i_path, acceptance_rate
+                write(uwrt,*)
 
              end if
              
-             call newC1_152(1)
+
           end DO
 
 !*****************************************          
@@ -1727,7 +1727,7 @@ contains
              postest(:)=-1*(poscenter(:,1)-atconf_1%xp(:,atconf_1%im))
              rcpath(ipp)=sqrt(postest(1)**2+postest(2)**2+postest(3)**2)*1d8
           case(3,33)
-             rcpath(ipp)=abs(atconf_1%xp(izlins,atconf_1%im)-zlcenter(izlins)*boxmcgc%at(izlins,izlins))*1d8
+             rcpath(ipp)=abs(atconf_1%xp(izlins,atconf_1%im)-zlcenter(izlins)*boxmcgc_p%at(izlins,izlins))*1d8
              
           end select
           call calcul_proba_des ! sans doute inutile
@@ -2973,9 +2973,6 @@ contains
           call init_voisinage(cells_0,pscgc)
           call caltabtC(cells_0,atconf_0,lperiod,boxmcgc_p,lchktrav=.true.)
        else !procs N+1
-          !deja fait dans init_simple
-          !        call atconf_1%send2all(0,paramcgc%mpi_image)
-          !        call caltabtC(cells_1,atconf_1,lperiod,boxmcgc)
           call init_voisinage(cells_1,pscgc)
        end if
 

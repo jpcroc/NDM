@@ -51,7 +51,7 @@ contains
     use arps_mod,only:kmin,kmax,noxyzkmin,noxyzkmax,lpartarps!,lxyz
     use babar_mod,only:ntempbabar,nbabarprocs,bbtempmin,bbtempmax,itbtherm,itbprod,lmultin,lbetagrid
     use transf_mod,only:ltransf
-
+    use sitesconfig,only : lusesites,ltypesite,ibuildsite,sitegin,iteshiftcorr
 
     ! *****************************************************************
 
@@ -102,7 +102,8 @@ contains
          &fdmc_2,ndecal,decal,lparafm,nparafm,lwritefreq,lwfm,ldecalcor,kmin,kmax,iteprtkin,lspecialinit,&
          &noxyzkmin,noxyzkmax,lpartarps,lspring,k_spring,i_neb_drag,protocol_mcc,lmaxvp,vplim,&
          sig0stara,sig0starb,sig0starc,ntempbabar,ltransf,typswitch1,typswitch2,&
-         &nbabarprocs,bbtempmin,bbtempmax,itbtherm,itbprod,lbetagrid,iattcl,lwrtfpfin
+         &nbabarprocs,bbtempmin,bbtempmax,itbtherm,itbprod,lbetagrid,iattcl,lwrtfpfin,&
+         lusesites,ltypesite,ibuildsite,sitegin,iteshiftcorr
 
 
     !
@@ -419,6 +420,10 @@ contains
     lmultin=.false. ! T==> reads multiple condfiguration files
     iattcl=0
     lwrtfpfin=.false.
+    lusesites=.false.
+    ltypesite(:)=.true.
+    iteshiftcorr=0
+    ibuildsite=0 ! 0 from atconf ; 1 from gin file
     if (rang == 0) write (uwrt, *) 'nom fichier din=', fnamdin
 
     open(unit=ludin, file=fnamdin, status='unknown', err=456)

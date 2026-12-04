@@ -12,6 +12,7 @@ module init_mod
   USE atomconfig,only:atom_config,atom_config_d,atom_config_e
   USE cellconfig, only:cell_config,caltabtC
   use boxconfig,only: box_config
+  use sitesconfig,only:lusesites,initsites
   USE constrconf_mod, only :constrconf,lprt
   USE arret_ndm_mod,only: arret_ndm
   use vect_dist_mod,only:testclose
@@ -267,6 +268,9 @@ contains
        call comm_space%sum(xptclos)
        call testclose ( atdml,boxndm,celndm,lperiod,distminat,iattcl,xptclos)
     end if
+
+
+    if(lusesites) call initsites(atdml,boxndm)
     return
   end subroutine init
 
