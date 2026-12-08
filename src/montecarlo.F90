@@ -991,7 +991,7 @@ contains
                 pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.
                 
                 Boltzfact=exp(-beta*Weff)
-                write(uwrt,*)rang, 'Weff bolztfact',weff*erg2ev,boltzfact
+
                 Pacc= min(1.,boltzfact)
                 call random_number(rand)
 !                Pacc=1.5
@@ -1006,8 +1006,9 @@ contains
                    write(extension,'(i9.9)') i_path
                    name_file='accept.'
                    name_file=name_file//trim(extension)
+                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
                    call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
-                   write(uwrt,*)'ACCEPT', n_accepted,i_path
+                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'ACCEPT 1 ', n_accepted,i_path,acceptance_rate
                    if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p)
 
                 else   ! rejet retour au départ
@@ -1015,11 +1016,9 @@ contains
                    cells_0= config_cells_old
                    boxmcgc_p=box_old0
                    atconf_0%vp(:,:)=-1.*atconf_0%vp(:,:)
-                   write(uwrt,*)'REJET', n_accepted,i_path
+                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
+                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'REJET 0', n_accepted,i_path,acceptance_rate
                 end if
-                acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
-                write(uwrt,*)'TAUX ', n_accepted,i_path, acceptance_rate
-                write(uwrt,*)
 
              end if
              

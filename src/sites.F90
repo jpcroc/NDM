@@ -15,6 +15,7 @@ use newunit_mod,only:newunit
   use Tpara,only:mpi_communicator,endmpi
   USE var_pot,only:ntyp
   USE notperiod_mod,only: notperiod
+  use align_ref_mod
   USE cryst_to_cart_mod, ONLY: cryst_to_cart
      
   implicit none
@@ -22,15 +23,13 @@ use newunit_mod,only:newunit
   integer,dimension(MPI_STATUS_SIZE):: status  ! statut de la communication
 #endif
   integer,parameter::maxocc=4
-  integer::ibuildsite,iteshiftcorr
-  logical::ltypesite(20)
-  logical::lusesites
-  character(len=:), allocatable :: sitegin
-  
+  integer::iteshiftcorr
+  logical,allocatable::lbss(:),ltypesite(:)
+
   type sites_config ! type minimal des configurations atomiques. Tous les composants seront toujours alloué (im_glob seulement si PARA)
      integer::ims=0,ims_glob ! im nb de sites sur le proc, taille des tableaux sur le proc, im_glob nombre d'atomes en tout,imm_glob, taille des tableaux complets
      real(double),allocatable:: xps(:,:) ! positions des sites (3,ims) en coordonnées REDUITES
-     real(double),allocatable:: vSat(:,:) ! vecteur joignant le site à son atome (n'a de sens que quand il y en a 1 seul)
+!     real(double),allocatable:: vSat(:,:) ! vecteur joignant le site à son atome (n'a de sens que quand il y en a 1 seul)
      real(double):: shiftm(3) ! moyennes des vecteurs joignant le site l'atome qui l'occupe !(3)
      integer,allocatable :: occ(:) !occupations des sites
      integer,allocatable :: iats(:,:) !indice des atomes dans le site (1:occ(i),i)
@@ -55,26 +54,24 @@ use newunit_mod,only:newunit
      procedure, pass::build_from_atconf
      procedure, pass::build_from_gin
      procedure, pass::fillandcheck
-     procedure, pass::shift
      procedure, private::alloc
 
 
   end type sites_config
 
-  type(sites_config)::sites0
-
+  type(sites_config)::sites0,sitesref
+    logical::lusesites
 contains
   !initialisations
-  subroutine build_from_atconf(sites, atcf,boxcf,occm)
+  subroutine build_from_atconf(sites, atcf,boxcf,occm,lts)
     class(atom_config),intent(in)::atcf
     class(box_config),intent(in)::boxcf
     integer,intent(in),optional ::occm
+    logical,intent(in):: lts(:)
     class (sites_config)::sites
     real(double),allocatable::xpwork(:,:)
     integer::i,ic,ims,k,im,is
-    logical,allocatable:: lts(:)
-    allocate(lts(ntyp))
-    lts(1:ntyp)=ltypesite(1:ntyp)
+
     im=atcf%im
     ims=count(lts(atcf%ityp(1:im)))
     allocate(xpwork(1:3,1:ims))
@@ -173,7 +170,7 @@ contains
     
     sites%ims=ims
     allocate(sites%xps(3,ims))
-    allocate(sites%vSat(3,ims))
+!    allocate(sites%vSat(3,ims))
 
     allocate(sites%ielat(ims))
     
@@ -204,7 +201,8 @@ contains
     class(box_config),intent(inout)::boxcf
 
     integer::is,ic,i,koo,i1,occs,nocc1,iv,ko1,sitei
-    real(double)::xpnp(3,1),cv(3,1),xp(3,1),vsatc(3),distis,distmin,xpici
+    real(double)::xpnp(3,1),cv(3,1),xp(3,1),distis,distmin,xpici
+!    real(double)::xpnp(3,1),cv(3,1),xp(3,1),vsatc(3),distis,distmin,xpici
     logical::memeat
     integer,save::itecall=0
     itecall=itecall+1
@@ -212,61 +210,23 @@ contains
        write (uwrt,*)'incoherence dans icaltabt FILL SITES',celcf%icaltabt,atcf%icaltabt
        call arret_ndm(.true.)
     end if
-    call caltabtS(celcf,sites,boxcf%lperiod,boxcf)
-    sites%occ(:)=0
-    do i=1,atcf%im
-       if (ltypesite(atcf%ityp(i))) then 
-          koo = sites%ielat(i)                          ! Numero de la cellule
-          distmin=1000
-          sitei=0
-          do is=1,sites%ims
-             do i1 = 0, celcf%ncelvois(koo)
-                ko1 = celcf%ncel(koo,i1)
-                if (ko1==sites%ielat(is)) then
-                   xp(:,1)=atcf%xp(:,i)
-                   call notperiod(1,xp,xpnp,boxcf%at,boxcf%bg,boxcf%lperiod,lwrite=.true.)
-                   !                write(uwrt,*)i,is,xpnp(:,1)
-                   call cryst_to_cart (1, xpnp, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv
-                   !                write(uwrt,*)i,is,xpnp(:,1)
-                   !                write(uwrt,*)i,is,xpnp(:,1),sites%xps(:,is),xp(:,1)
-                   cv(:,1)= xpnp(:,1)-sites%xps(:,is)
-                   do ic=1,3
-                      if (boxcf%ipbc(ic)==1) then
-                         if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
-                            cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
-                         end if
-                      end if
-                   end do
-                   call cryst_to_cart (1, cv, boxcf%at, 1) !cryst vers cart sur cv
-                   distis=norm2(cv(:,1))
-                   if (distis.lt.distmin) then
-                      distmin=distis
-                      sitei=is
-                      vsatc(:)=cv(:,1)
-                   end if
-                end if
-             end do
-          end do
-          is=sitei
-          sites%occ(is)=sites%occ(is)+1
-          occs=sites%occ(is)
-          !       write(uwrt,*)'occ',is,occs
-          !       sites%iats(occs,is)=i
-          sites%typats(occs,is)=atcf%ityp(i)
-          sites%vSat(:,is)=vsatc  ! n'a de sens que pour occ=1
-       end if
-    end do
-    sites%shiftm(:)=0.
+
+    call  fill (sites,atcf,celcf,boxcf,ltypesite)
+
+    !  end subroutine fillandcheck
+
+!crc    sites%shiftm(:)=0.
+
     do is=1,sites%ims
        nocc1=0
 !       write(100,*)sites%occ(i)
 !       write(200,*)sites%occur(i)
-       if ((sites%occor(is)==1).and.(sites%occ(is)==1)) then
-          nocc1=nocc1+1
-          sites%shiftm(1:3)=sites%shiftm(1:3)+sites%vSat(1:3,is)
-       end if
-       sites%shiftm(1:3)=sites%shiftm(1:3)/nocc1
-
+!CRC       if ((sites%occor(is)==1).and.(sites%occ(is)==1)) then
+   !       nocc1=nocc1+1
+   !       sites%shiftm(1:3)=sites%shiftm(1:3)+sites%vSat(1:3,is)
+   !    end if
+   !    sites%shiftm(1:3)=sites%shiftm(1:3)/nocc1
+!CRC
        if(sites%occ(is).ne.sites%occcur(is)) then
           write(uwrt,*)'change in site occupation NUMBER',is
           write(uwrt,*)' occupations before after',sites%occcur(is),sites%occ(is)
@@ -301,35 +261,112 @@ contains
     sites%occcur=sites%occ    
     sites%typatscur=sites%typats
     sites%iatscur(:,:)=sites%iats(:,:)
-    write(uwrt,*)'shiftm',sites%shiftm(:)
+!crc    write(uwrt,*)'shiftm',sites%shiftm(:)
     if (iteshiftcorr.gt.0)then
        if (mod(itecall,iteshiftcorr)==0) then
-          cv(:,1)=sites%shiftm(:)
-          call cryst_to_cart (1, cv,  boxcf%bg,  -1) !cart vers cryst
-          write(uwrt,*)'CV     ',cv(:,1)
-          write(uwrt,*)'xps    ',sites%xps(:,1)
-          do is=1,sites%ims
-             sites%xps(:,is)=sites%xps(:,is)+cv(:,1)
-             do ic=1,3
-                xpici=sites%xps(ic,is)
-                if ( (xpici < 0.d0 ).OR.( xpici >= 1.d0 ) ) then
-                   if ( (xpici > -low_limit).and.(xpici<0.d0) ) then
-                      sites%xps(ic,is)=zero
-                   else
-                      sites%xps(ic,is) = xpici - Dble(Floor(xpici))
-                   end if
-                end if
-             end do
-          end do
-          write(uwrt,*)'xpsPCOR',sites%xps(:,1)
+
+          call shiftcorr(atcf,celcf,boxcf)
        end if
     end if
     
   end subroutine fillandcheck
-  
-  subroutine shift(sites)
+
+
+  subroutine fill (sites,atcf,celcf,boxcf,lts)
     class(sites_config)::sites
-  end subroutine shift
+    class(cell_config), intent(inout):: celcf
+    class(atom_config),intent(inout)::atcf
+    class(box_config),intent(inout)::boxcf
+    logical::lts(:)
+    integer::is,ic,i,koo,i1,occs,nocc1,iv,ko1,sitei
+    real(double)::xpnp(3,1),cv(3,1),xp(3,1),distis,distmin,xpici
+
+      
+    call caltabtS(celcf,sites,boxcf%lperiod,boxcf)
+    sites%occ(:)=0
+    do i=1,atcf%im
+       if (lts(atcf%ityp(i))) then 
+          koo = sites%ielat(i)                          ! Numero de la cellule
+          distmin=1000
+          sitei=0
+          do is=1,sites%ims
+             do i1 = 0, celcf%ncelvois(koo)
+                ko1 = celcf%ncel(koo,i1)
+                if (ko1==sites%ielat(is)) then
+                   xp(:,1)=atcf%xp(:,i)
+                   call notperiod(1,xp,xpnp,boxcf%at,boxcf%bg,boxcf%lperiod,lwrite=.true.)
+                   !                write(uwrt,*)i,is,xpnp(:,1)
+                   call cryst_to_cart (1, xpnp, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv
+                   !                write(uwrt,*)i,is,xpnp(:,1)
+                   !                write(uwrt,*)i,is,xpnp(:,1),sites%xps(:,is),xp(:,1)
+                   cv(:,1)= xpnp(:,1)-sites%xps(:,is)
+                   do ic=1,3
+                      if (boxcf%ipbc(ic)==1) then
+                         if ( (cv(ic,1).GT.0.5d0).OR.(cv(ic,1).LT.-0.5d0) )then
+                            cv(ic,1) = cv(ic,1) - Dble(Nint(cv(ic,1)))
+                         end if
+                      end if
+                   end do
+                   call cryst_to_cart (1, cv, boxcf%at, 1) !cryst vers cart sur cv
+                   distis=norm2(cv(:,1))
+                   if (distis.lt.distmin) then
+                      distmin=distis
+                      sitei=is
+!                      vsatc(:)=cv(:,1)
+                   end if
+                end if
+             end do
+          end do
+          is=sitei
+          sites%occ(is)=sites%occ(is)+1
+          occs=sites%occ(is)
+          !       write(uwrt,*)'occ',is,occs
+          sites%iats(occs,is)=i
+          sites%typats(occs,is)=atcf%ityp(i)
+!          sites%vSat(:,is)=vsatc  ! n'a de sens que pour occ=1
+       end if
+    end do
+  end subroutine fill
+  
+  subroutine shiftcorr(atcf,celcf,boxcf)
+    class(cell_config), intent(inout):: celcf
+    class(atom_config),intent(inout)::atcf
+    class(box_config),intent(inout)::boxcf
+    integer::is,nocc1,iocc1,iat
+    real(double),allocatable::X0(:,:),Xf(:,:)
+    real(double) :: decal(3)      ! translation détectée (0 -> f)
+    real(double) :: Rot(3,3)      ! rotation détectée (0 -> f)
+    real(double) :: theta       ! angle de rotation (rad)
+    real(double) :: axis(3)     ! axe de rotation (unitaire)
+    real(double) :: rmsd_before, rmsd_after
+    real(double) :: cm0(3)
+       
+    call fill (sitesref,atcf,celcf,boxcf,lbss)
+    nocc1 = count(sitesref%occ(1:sitesref%ims) == 1)
+    allocate(X0(3,nocc1)); allocate(Xf(3,nocc1));
+    iocc1=0
+    do is=1,sitesref%ims
+       if ((sitesref%occor(is)==1).and.(sitesref%occ(is)==1)) then
+          iocc1=iocc1+1
+          X0(:,iocc1)=sitesref%xps(:,is)
+          iat=sitesref%iats(1,is)
+          Xf(:,iocc1)=atcf%xp(:,iat)
+       end if
+    end do
+    if (iocc1.ne.nocc1) then
+       write(6,*)'ben alors ?'
+       call arret_ndm
+    end if
+    call cryst_to_cart (nocc1,Xf, boxcf%bg, -1) !cart vers cryst cryst vers cart sur cv    call cryst
+    
+    call  pbc_align_ref(nocc1,X0,Xf,decal,rot,theta,axis,&
+                           rmsd_before, rmsd_after,cm0)
+    write(uwrt,*)'rmsd before after ',rmsd_before,rmsd_after
+
+    call apply_rigid(sitesref%ims,sitesref%xps(:,:),Rot,cm0,decal)
+    call apply_rigid(sites0%ims,sitesref%xps(:,:),Rot,cm0,decal)
+    
+  end subroutine shiftcorr
 
 
   subroutine caltabtS (cell,sites,lperiod,boxcf)
@@ -398,15 +435,50 @@ contains
 
 
   subroutine initsites(atcf,boxcf)
+    use newunit_mod,only:newunit
     class(atom_config),intent(in)::atcf
     class(box_config),intent(in)::boxcf
+    character(len=:), allocatable ::  sitesin
+    integer::unsitesin
+    integer::ibuildsite,ibss
 
+    character(len=:), allocatable :: sitegin,bsgin
+  
+
+
+    namelist /inputsites/ltypesite,ibuildsite,sitegin,iteshiftcorr,ibss,bsgin,lbss
+    allocate(ltypesite(ntyp))
+    ltypesite(:)=.true.
+    iteshiftcorr=0
+    ibuildsite=0 ! 1 from atconf ; 2 from gin file
+    sitesin='sites.in'
+    ibss=-1
+
+    call newunit(unsitesin)
+    open(unit=unsitesin, file=sitesin, status='unknown')
+    read(unsitesin,nml=inputsites)
+    
     select case (ibuildsite)
-    case(0)
-       call build_from_atconf(sites0,atcf,boxcf)
     case(1)
+       call build_from_atconf(sites0,atcf,boxcf,lts=ltypesite)
+    case(2)
        call build_from_gin(sites0, sitegin)
     end select
+    if (iteshiftcorr.gt.0)then
+       if (ibss==-1) then
+          write(uwrt,*)'iteshiftcorr>0 and ibss=-1 STOP'
+          call arret_ndm
+       end if
+       select case (ibss)
+       case(0)
+          sitesref=sites0
+       case(1)
+          allocate(lbss(ntyp))
+          call build_from_atconf(sitesref,atcf,boxcf,lts=lbss)
+       case(2)
+          call build_from_gin(sitesref, bsgin)
+       end select
+    end if
   end subroutine initsites
     
   
