@@ -3,7 +3,7 @@ module montecarlo_mod
   USE gen_com_m,only:uwrt,lwrt,  lperiod, tstep, timel, tstep,  itetabvois,lenfnam,&
        & iterasmol,itetemp, temp, kine, pi, bk, Text, gamlg,gamprfact,one,pi,text,tinit,&
        &lspaceNDM,rang,iteration,firsttime_lammps,erg2ev,fnam,fnamcout,unitP,dmtype,&
-       &lrestartmcgc,imm_glob,iseed,sig,lprahman,sigext,ihbox0,sigtot,sigkine
+       &lrestartmcgc,imm_glob,iseed,sig,lprahman,sigext,ihbox0,sigtot,sigkine,lswitchvac
   USE atomconfig,only:atom_config,atom_config_d, switch_atom
   USE cellconfig, only:cell_config, caltabtC
   USE var_pot,only:ntyp,cm,gamlt
@@ -46,6 +46,8 @@ module montecarlo_mod
   USE constrconf_mod,only:read_cin,lprt
   use probMC,only:probMC1
   use Parrinello_Rahman,only:sp,sdot, sdot_new
+  use sitesconfig,only:sites_config,sites0,lusesites
+
   implicit none
 
   type, extends (atom_config_d):: atom_config_mc
@@ -87,7 +89,8 @@ module montecarlo_mod
   !  real(double),dimension(3,3)::grsig,tension
 
   integer::nbatplus
-  integer::typswitch1,typswitch2
+  integer::itypchg1,itypchg2
+  logical::ltypswitch(20)
   integer::  pas_lambda_mc,idirectionmcgc
   real(double) :: lambda_mc !lambda compris entre 0 et 1
   real(double)::ucell
@@ -158,6 +161,22 @@ contains
        rcpath=0
     end select
     lprt=.true.
+    if (rang==0) then
+       write(uwrt,*)'***************PATH MONTE-CARLO*****************'
+       write(uwrt,'(A,I6,A,I6,A,I4)')'pas_lambda=',pas_lambda_mc,' npath=',n_path,' naparapath=',nparapath
+       write(uwrt,'(A,I3,A)')'ins_typ=',ins_typ, &
+            &' (0=random; 1=sph 2=switch type, 3=slice, 11 site+spring, 33 slice +spring, 44 line+spring), 55 sphere +spring'
+       write(uwrt,*)'lbiais_retrait , lbiais_inser ',lbiais_retrait,lbiais_inser
+       if (lbiais_inser) then
+          select case(ins_typ)
+          case (1)
+             if (rang==0) write(uwrt,*)'R0mcgc bublcenter ',R0mcgc,bublcenter
+          case(3)
+             if (rang==0) write(uwrt,'(A,G15.7,I3,G15.7)')'R0mcgc, izlins(X,Y,Z), zlcenter ',R0mcgc,izlins, zlcenter(izlins)
+          end select
+       end if
+    end if
+
     do ipp=1,nparapath
        if (ipp.gt.1) lprt=.false.
        lcalc=.false.
@@ -218,21 +237,6 @@ contains
     atconf_1=>config_atom_1(1)
     cells_1=>config_cells_1(1)
 
-    if (rang==0) then
-       write(uwrt,*)'***************PATH MONTE-CARLO*****************'
-       write(uwrt,'(A,I6,A,I6,A,I4)')'pas_lambda=',pas_lambda_mc,' npath=',n_path,' naparapath=',nparapath
-       write(uwrt,'(A,I3,A)')'ins_typ=',ins_typ, &
-            &' (0=random; 1=sph 2=switch type, 3=slice, 11 site+spring, 33 slice +spring, 44 line+spring), 55 sphere +spring'
-       write(uwrt,*)'lbiais_retrait , lbiais_inser ',lbiais_retrait,lbiais_inser
-       if (lbiais_inser) then
-          select case(ins_typ)
-          case (1)
-             if (rang==0) write(uwrt,*)'R0mcgc bublcenter ',R0mcgc,bublcenter
-          case(3)
-             if (rang==0) write(uwrt,'(A,G15.7,I3,G15.7)')'R0mcgc, izlins(X,Y,Z), zlcenter ',R0mcgc,izlins, zlcenter(izlins)
-          end select
-       end if
-    end if
 
 
 
@@ -919,7 +923,7 @@ contains
 
 
   subroutine pilot152
-    use sitesconfig,only:sites_config,sites0,lusesites
+
     real(double)::beta, boltzfact,rand,Pacc,kindum,acceptance_rate,pressF,qeff,tempf
     character :: extension*9
     character(len=:), allocatable  :: name_file
@@ -2843,10 +2847,10 @@ contains
 
 
     allocate (cart_vec_1(3,nbatplus))
-       if (lbigmaster) then
-          atconf_1=atconf_0
-          call  type_switch2
-       end if
+    if (lbigmaster) then
+       atconf_1=atconf_0
+       call  type_switch2
+    end if
 
 #ifdef PARA
     rgcib=1;rgem=0
@@ -3808,22 +3812,22 @@ contains
     allocate(indice(nbatplus))
 
     if (direction==0) then 
-       call indice_alea (atconf_0, indice,typswitch1,nbatplus)
+       call indice_alea (atconf_0, indice,itypchg1,nbatplus)
        do i=1,nbatplus
-          if (atconf_0%ityp(indice(i)).ne.typswitch1) then
-             write(uwrt,*)'WTF type_switch'
+          if (atconf_0%ityp(indice(i)).ne.itypchg1) then
+             write(uwrt,*)'WTF itypchg1'
              call arret_ndm(.true.)
           end if
-          atconf_1%ityp(indice(i))=typswitch2
+          atconf_1%ityp(indice(i))=itypchg2
        end do
     else
-       call indice_alea (atconf_1, indice,typswitch2,nbatplus)
+       call indice_alea (atconf_1, indice,itypchg2,nbatplus)
        do i=1,nbatplus
-          if (atconf_1%ityp(indice(i)).ne.typswitch2) then
-             write(uwrt,*)'WTF type_switch2'
+          if (atconf_1%ityp(indice(i)).ne.itypchg2) then
+             write(uwrt,*)'WTF itypchg2'
              call arret_ndm(.true.)
           end if
-          atconf_0%ityp(indice(i))=typswitch1
+          atconf_0%ityp(indice(i))=itypchg1
        end do
     end if
     do i=1,nbatplus
@@ -3846,44 +3850,6 @@ contains
     end do
 
   end subroutine type_switch
-  
-  subroutine type_switch2
-
-    integer,allocatable::indice1(:),indice2(:)
-    integer::i,i1,i2,j,jjj,icelj
-    integer,save::icall=0
-    allocate(indice1(nbatplus))
-    allocate(indice2(nbatplus))
-
-    icall=icall+1
-    call indice_alea (atconf_0, indice1,typswitch1,nbatplus)
-    call indice_alea (atconf_0, indice2,typswitch2,nbatplus)
-!!$    if (mod(icall,2)==1) then
-!!$       indice1(1)=72
-!!$       indice2(1)=153
-!!$    else
-!!$       indice2(1)=72
-!!$       indice1(1)=153
-!!$    end if
-    do i=1,nbatplus
-       i1=indice1(i)
-       i2=indice2(i)
-       write(uwrt,*)'CONF0 i1',i1,atconf_0%ityp(i1),'i1',i2,atconf_0%ityp(i2)
-       if (atconf_0%ityp(i1).ne.typswitch1) then
-          write(uwrt,*)'WTF type_switch1'
-          call arret_ndm(.true.)
-       end if
-       if (atconf_0%ityp(i2).ne.typswitch2) then
-          write(uwrt,*)'WTF type_switch2'
-          call arret_ndm(.true.)
-       end if
-       atconf_1%ityp(i2)=typswitch1
-       atconf_1%vp(:,i2)=atconf_1%vp(:,i2)*cm(typswitch1)/cm(typswitch2)
-       atconf_1%ityp(i1)=typswitch2
-       atconf_1%vp(:,i1)=atconf_1%vp(:,i1)*cm(typswitch1)/cm(typswitch2)
-       write(uwrt,*)'CONF1 i1',i1,atconf_1%ityp(i1),'i1',i2,atconf_1%ityp(i2)
-    end do
-  end subroutine type_switch2
 
 
   subroutine calcdistspring(pos,dist,normout)
@@ -3972,5 +3938,91 @@ contains
     end do
     fcp=-bk*text*log(pins_inter/boxmcgc_p%volu)
   end subroutine probaUP
+
   
+  subroutine type_switch2
+
+    integer,allocatable::indice1(:),indice2(:)
+    integer::i,j,jjj,icelj
+    integer::natsw1,natsw2,iatsw1,iatsw2,typat1,typat2,id1,id2
+    integer,allocatable::iini(:),icib(:)
+    real(double)::zr,xvac(3,1)
+    logical :: ok
+    integer :: im,nvac,npswtot,nvac2,ivac,idt
+    
+    
+    im = atconf_1%im
+
+    call tirer_atome(ltypswitch(atconf_0%ityp(1:im)), iatsw1, natsw1,ok)
+    if (.not. ok) return
+    typat1 = atconf_0%ityp(iatsw1)
+
+!!$    if (lswitchvac) then
+!!$       natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
+!!$       nvac=count(sites0%occ(1:sites0%ims)==0)
+!!$       npswtot=natsw2+nvac
+!!$       call random_number(zr)
+!!$       idt = min(1 + int(zr*npswtot), npswtot)
+!!$       if (idt.gt.natsw2) then ! vac
+!!$          call tirer_atome(sites0%occ(1:sites0%ims)==0, ivac, nvac2,ok)
+!!$          if ((nvac /= nvac2) .or. (.not. ok)) then
+!!$             write(uwrt,*)'pb tirage lacune'
+!!$             call arret_ndm
+!!$          end if
+!!$          xvac(:,1)=sites0%xps(:,ivac)
+!!$          call cryst_to_cart (1, xvac, boxmcgc_p%at, 1) !cart vers cryst cryst vers cart sur cv
+!!$          write(uwrt,*)'CONF0 at',iatsw1,atconf_0%ityp(iatsw1),'in POS',1d8*atconf_0%xp(:,iatsw1)
+!!$          atconf_1%xp(:,iatsw1)=xvac(:,1)
+!!$          write(uwrt,*)'CONF1 at',iatsw1,atconf_0%ityp(iatsw1),'in VAC',1d8*atconf_1%xp(:,iatsw1)          
+!!$         return
+!!$       end if
+!!$    end if
+!pas une vac
+!!$    call tirer_atome(ltypswitch(atconf_1%ityp(1:im)) .and. atconf_1%ityp(1:im) /= typat1, iatsw2, natsw2,ok)
+!!$    if (.not. ok) return
+!!$    typat2 = atconf_1%ityp(iatsw2)
+!!$    write(uwrt,*)'CONF0 i1',iatsw1,atconf_0%ityp(iatsw1),'i2',iatsw2,atconf_0%ityp(iatsw2)
+!!$    atconf_1%ityp(iatsw2)=typat1
+!!$    atconf_1%vp(:,iatsw2)=atconf_1%vp(:,iatsw2)*cm(typat1)/cm(typat2)
+!!$    atconf_1%ityp(iatsw1)=typat2
+!!$    atconf_1%vp(:,iatsw1)=atconf_1%vp(:,iatsw1)*cm(typat2)/cm(typat1)
+!!$    write(uwrt,*)'CONF1 i1',iatsw1,atconf_1%ityp(iatsw1),'i2',iatsw2,atconf_1%ityp(iatsw2)
+
+
+  end subroutine type_switch2
+
+
+  subroutine tirer_atome(masque, iat,nat, ok)
+   logical, intent(in)  :: masque(:)
+   integer, intent(out) :: iat,nat      ! indice tiré (0 si aucun candidat)
+   logical, intent(out) :: ok       ! .false. si aucun candidat
+   integer, allocatable :: icib(:)
+   integer :: i, n
+   real(double) :: zr
+
+   icib = pack([(i, i = 1, size(masque))], masque)
+   n  = size(icib)
+   ok = (n > 0)
+   iat = 0
+   if (.not. ok) return
+
+   call random_number(zr)
+   iat = icib(min(1 + int(zr*n), n))
+ end subroutine tirer_atome
 end module montecarlo_mod
+
+!!$    natsw1 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)))
+!!$    icib = pack(iini(1:atconf_0%im), ltypswitch(atconf_0%ityp(1:atconf_0%im)))
+!!$    call random_number(zr)
+!!$    id1 = min(1 + int(zr*natsw1), natsw1)
+!!$    iatsw1 = icib(id1)
+!!$    typat1 = atconf_0%ityp(iatsw1)
+!!$    
+!!$    natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
+!!$    icib = pack(iini(1:atconf_0%im), ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
+!!$    call random_number(zr)
+!!$    id2 = min(1 + int(zr*natsw2), natsw2)
+!!$    iatsw2 = icib(id2)
+!!$    typat2 = atconf_0%ityp(iatsw2)
+!!$    
+

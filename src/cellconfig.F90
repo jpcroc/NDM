@@ -104,9 +104,10 @@ contains
     logical,optional,intent(in):: ltpc
     logical::ltpcel
     logical,optional::latomalloc
-    logical::lata=.true.
+    logical::lata
     class(box_config)::box
     ltpcel=.false.
+    lata=.true.
     if (present(latomalloc))lata=latomalloc
     if (present (ltpc))ltpcel=ltpc
     if (present(nox)) then
@@ -135,7 +136,8 @@ contains
     !    integer,intent(in)::nox,noy,noz,natperc
     integer::nsize,ic
     logical,optional::latomalloc
-    logical::lata=.true.
+    logical::lata
+    lata=.true.
     if (present(latomalloc))lata=latomalloc
     cell%noxyz=cell%nox(1)*cell%nox(2)*cell%nox(3)
     !    write(uwrt,*)'NOX',cell%nox,cell%noxyz
@@ -640,7 +642,8 @@ contains
     class(cell_config)::cellcible
     class(box_config)::box
     logical,optional::lzeroinit,ltpccible,latomcp
-    logical::lzi=.false.,ltpcel,latcp=.true.
+    logical::lzi,ltpcel,latcp
+    lzi=.false.;latcp=.true.
     if (present(latomcp))latcp=latomcp
     if (present(lzeroinit))lzi=lzeroinit
 

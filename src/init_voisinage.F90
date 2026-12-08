@@ -20,7 +20,7 @@ subroutine init_voisinage (cellv,psc,lwrite)
   type(cell_config),intent(in)::cellv
   type(para_space_config)::psc ! para_space_config
   logical,optional::lwrite
-  logical::lwrtl=.false.
+  logical::lwrtl
   !-----------------------------------------------
   !   L o c a l   V a r i a b l e s
   !-----------------------------------------------
@@ -35,6 +35,7 @@ subroutine init_voisinage (cellv,psc,lwrite)
   integer :: i
   integer :: i_cell_ftm
   integer :: num_proc_vois
+  lwrtl=.false.
   if (present(lwrite))lwrtl=lwrite
   ! intialisations preliminaires
   if( allocated(psc%proc_voisin)) deallocate(psc%proc_voisin)

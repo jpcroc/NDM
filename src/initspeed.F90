@@ -87,7 +87,7 @@ contains
     class(box_config),intent(in)::boxndm
     logical,optional,intent(in):: latcomp
     logical,optional::lprt
-    logical::latc=.false.,lprint=.true.
+    logical::latc,lprint
     integer :: i, ic, ia
     integer, dimension(:), allocatable :: iseedt
     ! ym      real(double), dimension(nce) :: tempc
@@ -107,6 +107,7 @@ contains
 
     real(double),optional::tinitr
     real(double)::tinit0
+    latc=.false.;lprint=.true.
     if(present(lwrtSR)) then
        lwrts=lwrtsR
     else

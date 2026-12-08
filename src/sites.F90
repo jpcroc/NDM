@@ -24,7 +24,7 @@ use newunit_mod,only:newunit
 #endif
   integer,parameter::maxocc=4
   integer::iteshiftcorr
-  logical,allocatable::lbss(:),ltypesite(:)
+  logical::lbss(20),ltypesite(20)
 
   type sites_config ! type minimal des configurations atomiques. Tous les composants seront toujours alloué (im_glob seulement si PARA)
      integer::ims=0,ims_glob ! im nb de sites sur le proc, taille des tableaux sur le proc, im_glob nombre d'atomes en tout,imm_glob, taille des tableaux complets
@@ -54,6 +54,7 @@ use newunit_mod,only:newunit
      procedure, pass::build_from_atconf
      procedure, pass::build_from_gin
      procedure, pass::fillandcheck
+     procedure, pass::print
      procedure, private::alloc
 
 
@@ -63,6 +64,24 @@ use newunit_mod,only:newunit
     logical::lusesites
 contains
   !initialisations
+  subroutine print(sites,unit)
+    class(sites_config),intent(in)::sites
+    integer,optional::unit
+    integer::unitw,is,ims,iocc,j
+    unitw=uwrt
+    if (present(unit))unitw=unit
+    write(unitw,*)'nb de sites ',sites%ims
+    ims=sites%ims
+    do is=1,ims
+       write(unitw,*)'SITE ',is
+       write(unitw,*)'XPS ',is,sites%xps(:,is)
+       write(unitw,*)'OCC ',is,sites%occ(is)
+       iocc=sites%occ(is)
+       write(unitw,*)' IATS',is,(sites%iats(j,is),j=1,iocc)
+       write(unitw,*)' typats',is,(sites%typats(j,is),j=1,iocc)
+    end do
+  end subroutine print
+    
   subroutine build_from_atconf(sites, atcf,boxcf,occm,lts)
     class(atom_config),intent(in)::atcf
     class(box_config),intent(in)::boxcf
@@ -114,7 +133,7 @@ contains
     integer::occm
     integer::i,ic,ims,lugin,imr,i1,i2,i3,ir
     character(len=1000)  :: ligne
-    integer :: il, ntl,nmots
+    integer :: il, ntl,nmots,typr(maxocc)
     
     call newunit(lugin)
     open(unit=lugin, file=ginfile, status='unknown')
@@ -129,23 +148,24 @@ contains
     call alloc(sites,ims,occm)
 
     i=0
-    do i1=1,lat(1)
-       do i2=1,lat(2)
-          do i3=1,lat(3)
-             do ir=1,imr
+    do ir=1,imr
+       read(lugin, '(a)') ligne
+       ligne = ' ' // ligne
+       ntl = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
+       ntl=nmots-3
+       if (ntl.gt.occm) then
+          write(uwrt,*)'trop d atomes dans ce site augmenter maxocc à la compilation'
+          call arret_ndm
+       end if
+       read(ligne, *) xpr(1:3), typr(1:ntl)
+       do i1=1,lat(1)
+          do i2=1,lat(2)
+             do i3=1,lat(3)
                 i=i+1
-                read(lugin, '(a)') ligne
-                ligne = ' ' // ligne
-                ntl = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
-                ntl=nmots-3
-                if (ntl.gt.occm) then
-                   write(uwrt,*)'trop de ligne dans ce site augmenter maxxocc à la compilation'
-                   call arret_ndm
-                end if
                 sites%occ(i)=ntl
-                read(ligne, *) xpr(1:3), sites%typats(1:ntl,i)
                 do ic=1,3
                    sites%xps(ic,i)=xpr(ic)/lat(ic)
+                   sites%typats(1:ntl,i)=typr(1:ntl)
                 end do
              end do
           end do
@@ -189,7 +209,9 @@ contains
     allocate(sites%typats(occm,ims))
     allocate(sites%typatsor(occm,ims))
     allocate(sites%typatscur(occm,ims))
-    
+    sites%typats=0
+    sites%typsite=0
+    sites%iats=0
     sites%shiftm(:)=0
   end subroutine alloc
 
@@ -434,20 +456,22 @@ contains
   end subroutine caltabtS
 
 
-  subroutine initsites(atcf,boxcf)
+  subroutine initsites(atcf,boxcf,lvacr)
     use newunit_mod,only:newunit
     class(atom_config),intent(in)::atcf
     class(box_config),intent(in)::boxcf
     character(len=:), allocatable ::  sitesin
     integer::unsitesin
     integer::ibuildsite,ibss
-
-    character(len=:), allocatable :: sitegin,bsgin
-  
-
-
+    logical, optional::lvacr
+    logical::lvac
+    character(len=256) :: sitegin,bsgin
     namelist /inputsites/ltypesite,ibuildsite,sitegin,iteshiftcorr,ibss,bsgin,lbss
-    allocate(ltypesite(ntyp))
+    lvac=.false.
+    if( present(lvacr))lvac=lvacr
+
+
+
     ltypesite(:)=.true.
     iteshiftcorr=0
     ibuildsite=0 ! 1 from atconf ; 2 from gin file
@@ -457,12 +481,15 @@ contains
     call newunit(unsitesin)
     open(unit=unsitesin, file=sitesin, status='unknown')
     read(unsitesin,nml=inputsites)
-    
+    if ((lvac).and.(ibuildsite.ne.2)) then
+       write(uwrt,*)'sites must be build with vacancies so ibuildsiteshould be 2'
+       call arret_ndm
+    end if
     select case (ibuildsite)
     case(1)
        call build_from_atconf(sites0,atcf,boxcf,lts=ltypesite)
     case(2)
-       call build_from_gin(sites0, sitegin)
+       call build_from_gin(sites0, trim(sitegin))
     end select
     if (iteshiftcorr.gt.0)then
        if (ibss==-1) then
@@ -473,12 +500,14 @@ contains
        case(0)
           sitesref=sites0
        case(1)
-          allocate(lbss(ntyp))
+!          allocate(lbss(ntyp))
           call build_from_atconf(sitesref,atcf,boxcf,lts=lbss)
        case(2)
-          call build_from_gin(sitesref, bsgin)
+          call build_from_gin(sitesref, trim(bsgin))
        end select
     end if
+    call sites0%print
+    
   end subroutine initsites
     
   

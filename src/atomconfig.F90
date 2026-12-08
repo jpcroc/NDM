@@ -1082,11 +1082,11 @@ contains
     logical::lback
     logical, optional::lrescl
     type(mpi_communicator),optional::commsp
-    logical::lrescale=.true.
+    logical::lrescale
     integer::i2,imtrf,i,immtrf
     integer::nvois
     real(double)::rvois
-
+    lrescale=.true.
     if (present(lrescl))lrescale=lrescl
 !    write(uwrt,*)'FAB lrescale',lrescale
     if (lrescale) then
@@ -1288,7 +1288,7 @@ contains
     else
        imp=atin%im
     end if
-!    write(uwrt,*)'AAAAA',rang,atin%im,atin%imf
+
 #else
     imp=atin%im
 #endif

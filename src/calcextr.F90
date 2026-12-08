@@ -23,14 +23,14 @@ contains
     type(cell_config),intent(in)::celndm
     logical,optional::t_sigma
 
-    logical::tsig=.true.
+    logical::tsig
     type(atom_config)::atextr
     type(cell_config)::celextr
     type(box_config)::boxextr
     real(double)::sigextr(3,3),potisextr
     integer::i
     
-
+    tsig=.true.
     if (present(t_sigma))tsig=t_sigma
     boxextr=boxndm
     

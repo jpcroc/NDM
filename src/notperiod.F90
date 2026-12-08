@@ -32,7 +32,7 @@ contains
     real(double)  :: xpnp(3,im)
     logical, intent(in)::lperiod
     logical,optional::lwrite
-    logical ::lwrt=.false.
+    logical ::lwrt
     
     !-----------------------------------------------
     !   L o c a l   P a r a m e t e r s
@@ -42,6 +42,7 @@ contains
     !-----------------------------------------------
     integer :: i, ic
     real(double):: xpici
+    lwrt=.false.
     if (present(lwrite))lwrt=lwrite
 
     !      iperiod=iperiod+1

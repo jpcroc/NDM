@@ -30,7 +30,7 @@ contains
     real(double),intent(out)::temp,kine
     logical, optional::latcomp
 
-    logical:: latc=.false.
+    logical:: latc
 
     integer ::  i, ko, i2,kx,ixe,iye,ize
     real(double) :: sumtat2
@@ -39,7 +39,7 @@ contains
     integer::ixyze(3),nats,nat
     ! ym      real(double), dimension(ntyp,nce) :: v2c
     !  real(double), dimension (:),allocatable ::tempc,tempcm
-
+    latc=.false.
     if (present(latcomp)) latc=latcomp
     if (nprocs==1) latc=.true.
     nat=0

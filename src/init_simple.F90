@@ -17,7 +17,7 @@ module init_simple_mod
 #endif
 
   USE gen_com_m, only:uwrt,lwrt,fnam,lenfnam,igen,lperiod,lrestart,rang,tstep,two,usdh,&
-       &lspacendm,tinit
+       &lspacendm,tinit,lswitchvac
   use read_val,only:ltabvois
   USE var_pot, ONLY:ipotentiel
   use Tpara,only:para_space_config
@@ -60,13 +60,14 @@ contains
     character(*),optional::filename
     logical, optional::linitpot,lwrtir,lrepart,lcalccelR,lconstrsite
 
-    logical::linitpotW=.true.,lwrti,lcalccell=.true.,lcsite=.false.
+    logical::linitpotW,lwrti,lcalccell,lcsite
     character*80::filenomIS
     real(double),optional::tinitr
     real(double)::tinit0
     !-----------------------------------------------
 
     logical :: lrepartl
+    linitpotW=.true.;lcalccell=.true.;lcsite=.false.
     if (present(lconstrsite))lcsite=lconstrsite
     if(present(lcalccelR)) then
        lcalccell=lcalccelR
@@ -126,7 +127,7 @@ contains
        end if
     end if
 
-    if ((lusesites).and.(lcsite)) call initsites(atdml,boxndm)
+    if ((lusesites).and.(lcsite)) call initsites(atdml,boxndm,lswitchvac)
 
     
     return

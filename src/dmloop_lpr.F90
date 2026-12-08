@@ -40,10 +40,11 @@ contains
     class(atom_config_d)::atpr
     type(cell_config):: celndm
     logical,optional::linit
-    logical::lini=.false.
+    logical::lini
     logical:: lreturn
 !    integer::icall
-!    icall=0
+    !    icall=0
+    lini=.false.
     if (present(linit))lini=linit
     
 

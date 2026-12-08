@@ -38,9 +38,9 @@ contains
     real(double), dimension(ntyp) :: aux
 
 
-    logical::test_sigma=.false.
+    logical::test_sigma
     logical::lcalcvois
-
+    test_sigma=.false.
     timel = timel+tstep
     
     aux(:ntyp) = tstep/cm(:ntyp)/2.d0

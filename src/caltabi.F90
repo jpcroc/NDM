@@ -18,7 +18,7 @@ contains
     type(cell_config), intent(in)::celvois
     class(box_config),intent(in)::boxndm
     logical,optional::lextr,lconstrtotR
-    logical::lextrait=.false.,lconstrtt
+    logical::lextrait,lconstrtt
 
     type(system_state),optional::cn2m
 
@@ -37,7 +37,7 @@ contains
     logical::linter
     integer::iml !last atom (=%im for standard; =%imm for extrait)
 
-
+    lextrait=.false.
     atvois%iwmax(:)=0
 
 

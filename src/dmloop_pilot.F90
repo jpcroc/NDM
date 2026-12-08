@@ -28,7 +28,8 @@ contains
     class(atom_config_d)::atdml
     class(cell_config):: celndm
     logical,optional::linit
-    logical::lini=.false.
+    logical::lini
+    lini=.false.
     if (present(linit))lini=linit
     select case (dmtype)
     case(41,42)

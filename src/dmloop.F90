@@ -53,11 +53,11 @@ contains
     class(atom_config_d)::atdml
     type(cell_config):: celndm
     type(box_config)::boxndm
-    logical:: test_sigma=.false.
+    logical:: test_sigma
     logical::lcalcvois
     logical:: lreturn
 
-
+    test_sigma=.false.
     if (rang==0) write (uwrt, *) '***** FIRST ITERATION  ***',itloopmax,timeloopmax
     ! Initialization
     IF (dmtype.EQ.23) THEN

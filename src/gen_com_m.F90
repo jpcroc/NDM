@@ -7,7 +7,7 @@ module gen_com_m
   logical::lregular=.true.
   integer,target :: rang, rangph, rangml, rangmab, ja_phondy, ja_ml
 !  logical :: parallele
-
+  logical::lswitchvac
   real(double),parameter :: pi=3.141592654D0, bk= 1.380622D-16, &
        ecgs=1.6021764631580d-12, &  !debugCOS 1.6021892D-12, &
        utemps= 1.0D-15, angst= 1.0D08, umass= 1.660056D-24, &

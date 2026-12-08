@@ -29,7 +29,7 @@ contains
          &llangevin,lnemd,lperiod,lpkbar,lposmoy,lprahman,lprteat,lprteattotm,lprtfat,lprtsigat,lsigat,lsigatcel,&
          &lsuivinonpbc,ltberendsen,lthoover,ltnose,ltpcel,lucell,lwgin,nfda,h0R,&
          &nrdf,rang,rcangle,rcrdf,tautcon,tdepla,tdepla2,text,tfcou,iteprtkin&
-         &,tpseuils,tstep,unite,unitp,lenfnam,fnam,lanaposart,lpconxyz,iattcl&
+         &,tpseuils,tstep,unite,unitp,lenfnam,fnam,lanaposart,lpconxyz,iattcl,lswitchvac&
          &, lax,ldecoup,lspaceNDM,latcomp,dilat,lrestartmcgc,lspecialinit,lmaxvp,vplim,lwrtfpfin
 #ifdef LAMMPS_VERSION
      USE gen_com_m, only:uwrt, energy_conversion_lammps, position_conversion_lammps, pressure_conversion_lammps
@@ -44,7 +44,7 @@ contains
          &neb_noise,neb_noise_scale,mdcg_noise_scale,maxneb,deltarmax,nebtype,i_neb_drag
     USE montecarlo_mod, ONLY: pas_lambda_mc,distminat,n_path,lparapath, nparapath,idirectionmcgc, &
          &lbiais_retrait,lbiais_inser, fdmc_1, fdmc_2,nbatplus,itypcalc,R0mcgc,fdfactmcgc,ins_typ,bublcenter,&
-         &typswitch1,typswitch2,izlins,zlcenter,lspring,k_spring,protocol_mcc
+         &itypchg1,itypchg2,izlins,zlcenter,lspring,k_spring,protocol_mcc,ltypswitch
     use ForceMatrix_mod,only: ndecal,decal,lparafm,nparafm,lwritefreq,lwfm
     use Parrinello_Rahman,only:TinitBox
     use constrconf_mod,only: ldecalcor
@@ -101,9 +101,9 @@ contains
          &nparapath,lparapath,lrestartmcgc, lbiais_retrait,lbiais_inser,fdmc_1,&
          &fdmc_2,ndecal,decal,lparafm,nparafm,lwritefreq,lwfm,ldecalcor,kmin,kmax,iteprtkin,lspecialinit,&
          &noxyzkmin,noxyzkmax,lpartarps,lspring,k_spring,i_neb_drag,protocol_mcc,lmaxvp,vplim,&
-         sig0stara,sig0starb,sig0starc,ntempbabar,ltransf,typswitch1,typswitch2,&
+         sig0stara,sig0starb,sig0starc,ntempbabar,ltransf,itypchg1,itypchg2,&
          &nbabarprocs,bbtempmin,bbtempmax,itbtherm,itbprod,lbetagrid,iattcl,lwrtfpfin,&
-         lusesites
+         lusesites,ltypswitch,lswitchvac
 
 
     !
@@ -385,8 +385,10 @@ contains
     izlins=-1
     zlcenter(:)=0.
     ins_typ=0   ! 0 everywhere, with bias) : 1 in a sphere, 3 in a slice ; with spring : 11 in a site, 33 in a plane , 44 in a line , 55 in a bubble
-    typswitch1=0
-    typswitch2=0
+    itypchg1=0
+    itypchg2=0
+    ltypswitch=.true.
+    lswitchvac=.false.
     ldecalcor=.true.
     kmin=0. ! min kinetic energy for arps
     kmax=0. ! max kinetic energy for arps
@@ -679,6 +681,9 @@ contains
        select case(dmtype)
        case(152)
           idirectionmcgc=0
+          if (lswitchvac) then
+             lusesites=.true.
+          end if
        case(15,151)
 !!$       if ((lpr).and.((nox==-1).or.(noy==-1).or.(noz==-1))) then
 !!$          if (rang==0) then
@@ -1702,8 +1707,8 @@ contains
        case(2)
           idirectionmcgc=0
           if (rang==0) write(uwrt,*)' MCC semi grand canonique'
-          if ((typswitch1==0).or.(typswitch2==0).or.(typswitch1==typswitch2))then
-             if (rang==0) write(uwrt,*)'problem with typswitch'
+          if ((itypchg1==0).or.(itypchg2==0).or.(itypchg1==itypchg2))then
+             if (rang==0) write(uwrt,*)'problem with itypchg'
              call arret_ndm
           end if
        case default

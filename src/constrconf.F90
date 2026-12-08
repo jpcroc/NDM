@@ -721,7 +721,7 @@ contains
     !    integer,allocatable,optional,intent(in)::icible(:)
     !    integer,optional,intent(in)::imic
 
-    logical::lrestart=.false.
+    logical::lrestart
     integer :: i, ic, icintype, icintypemod , lucin,fmt_cin=1
     integer, dimension(:),allocatable     :: ibuffer
     real(double), dimension(:,:),allocatable    :: buffer
@@ -729,6 +729,7 @@ contains
     !      integer , dimension(imm,ntyp) :: fv
     !         integer , dimension(6000,10) :: fv    !Truc_bizarre_jmd
     integer::im_gr,i_loc
+    lrestart=.false.
     if (present(immr))then
        allocate (ibuffer(immr))      ; allocate (buffer(3,immr))
     endif

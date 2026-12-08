@@ -339,9 +339,10 @@ contains
     type(para_space_config)::psc!    real(double),intent(in)::potistcf,sigcf(3,3)
     logical,intent(in)::lperiod
     logical,intent(in),optional::lcalcvois
-    logical::lcalcv=.false.
+    logical::lcalcv
 
     integer::i
+    lcalcv=.false.
     !conditions periodiques
     if (present(lcalcvois))lcalcv=lcalcvois
     call periodbox (boxcf,atcf)
@@ -360,7 +361,7 @@ contains
        call maj_atomes_frt_ftm(atcf,celcf,boxcf,psc)
     end if
 #endif
-
+    
     return
   end subroutine driver_caltabt_para
 
