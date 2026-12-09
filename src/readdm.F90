@@ -1654,67 +1654,70 @@ contains
           end if
           
        end if
-       select case(ins_typ)
-       case(0)
-          if (rang==0) write(uwrt,*)' MCC N-> N+1 in all the box'
-       case(1,3,33,44,55,11)
-          
-          
+       if (dmtype.ne.152) then
+          select case(ins_typ)
+             
+          case(0)
+             if (rang==0) write(uwrt,*)' MCC N-> N+1 in all the box'
+          case(1,3,33,44,55,11)
+             
+             
              select case (ins_typ)
              case(1)
- if (rang==0)      write(uwrt,*)'MCC N-> N+1 in a sphere',r0mcgc,bublcenter
+                if (rang==0)      write(uwrt,*)'MCC N-> N+1 in a sphere',r0mcgc,bublcenter
              case(11)
                 if (rang==0) write(uwrt,*)'MCC N-> N+1 in a site with spring pos/spring ',bublcenter,kspring
              case(3)
                 do ic=1,3
                    if (ic==izlins) cycle
                    if ((zlcenter(ic).ne.0).or.(izlins==0)) then
-  if (rang==0)         write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 3', ins_typ,izlins,zlcenter(:)
+                      if (rang==0)         write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 3', ins_typ,izlins,zlcenter(:)
                       call arret_ndm
                    end if
                 end do
-  if (rang==0)    write(uwrt,*)'MCC N-> N+1 in a slice ',r0mcgc,izlins,zlcenter(izlins)
+                if (rang==0)    write(uwrt,*)'MCC N-> N+1 in a slice ',r0mcgc,izlins,zlcenter(izlins)
              case(33)
                 do ic=1,3
                    if (ic==izlins) cycle
                    if ((zlcenter(ic).ne.0).or.(izlins==0)) then
-       if (rang==0)  write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 33', ins_typ,izlins,zlcenter(:)
+                      if (rang==0)  write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 33', ins_typ,izlins,zlcenter(:)
                       call arret_ndm
                    end if
                 end do
- if (rang==0)          write(uwrt,*)'MCC N-> N+1 in a plane with spring norm/pos/spring ',izlins,zlcenter(izlins),kspring
+                if (rang==0)          write(uwrt,*)'MCC N-> N+1 in a plane with spring norm/pos/spring ',izlins,zlcenter(izlins),kspring
              case(44)
                 if ((zlcenter(izlins)==0).or.(izlins==0)) then
-      if (rang==0)     write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 44 ', ins_typ,izlins,zlcenter(:)
+                   if (rang==0)     write(uwrt,*)'ins_typ,izlins zlcenter inconsitstency 44 ', ins_typ,izlins,zlcenter(:)
                    call arret_ndm
                 end if
- if (rang==0)   write(uwrt,*)'MCC N-> N+1 in a plane with spring norm/pos/spring ',izlins,zlcenter(izlins),kspring
+                if (rang==0)   write(uwrt,*)'MCC N-> N+1 in a plane with spring norm/pos/spring ',izlins,zlcenter(izlins),kspring
              case (55)
                 if (rang==0)      write(uwrt,*)'MCC N-> N+1 in a sphere with a spring',r0mcgc,bublcenter, kspring
              end select
-          
-          if ((R0mcgc.lt.0).and.(lspring.eqv..false.)) then
-             if (rang==0) write(uwrt,*)' R0mcgc.lt.0'
-             call arret_ndm
-          end if
-          R0mcgc=R0mcgc*1d-8
-          if ((ins_typ==3).or.(ins_typ==33)) then
-             if (izlins==-1) then
-                if (rang==0) write(uwrt,*)' izlins 1,2 or 3 ?'
+             
+             if ((R0mcgc.lt.0).and.(lspring.eqv..false.)) then
+                if (rang==0) write(uwrt,*)' R0mcgc.lt.0'
                 call arret_ndm
              end if
-          end if
-       case(2)
-          idirectionmcgc=0
-          if (rang==0) write(uwrt,*)' MCC semi grand canonique'
-          if ((itypchg1==0).or.(itypchg2==0).or.(itypchg1==itypchg2))then
-             if (rang==0) write(uwrt,*)'problem with itypchg'
+             R0mcgc=R0mcgc*1d-8
+             if ((ins_typ==3).or.(ins_typ==33)) then
+                if (izlins==-1) then
+                   if (rang==0) write(uwrt,*)' izlins 1,2 or 3 ?'
+                   call arret_ndm
+                end if
+             end if
+          case(2)
+             idirectionmcgc=0
+             if (rang==0) write(uwrt,*)' MCC semi grand canonique'
+             if ((itypchg1==0).or.(itypchg2==0).or.(itypchg1==itypchg2))then
+                if (rang==0) write(uwrt,*)'problem with itypchg'
+                call arret_ndm
+             end if
+          case default
+             if (rang==0) write(uwrt,*)' ins_typ =0 or 1, 2'
              call arret_ndm
-          end if
-       case default
-          if (rang==0) write(uwrt,*)' ins_typ =0 or 1, 2'
-          call arret_ndm
-       end select
+          end select
+       end if
     end if
     if (lcdp) then
        select case(dmtype)

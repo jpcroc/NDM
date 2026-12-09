@@ -24,6 +24,7 @@ use newunit_mod,only:newunit
 #endif
   integer,parameter::maxocc=4
   integer::iteshiftcorr
+  integer::unitsitetrack ! pour la sortie des évolutions de site
   logical::lbss(20),ltypesite(20)
 
   type sites_config ! type minimal des configurations atomiques. Tous les composants seront toujours alloué (im_glob seulement si PARA)
@@ -45,6 +46,7 @@ use newunit_mod,only:newunit
      integer,allocatable :: iatscur(:,:) !indice des atomes dans le site (1:occ(i),i)
      integer,allocatable :: typatscur(:,:) ! types des atomes du site (1:occ(i),i)
      integer,allocatable :: typsitecur(:) ! types du site (i)
+     logical,allocatable ::lgul(:)
      
      integer,allocatable ::indchange(:)
      integer::nchange
@@ -73,6 +75,7 @@ contains
     write(unitw,*)'nb de sites ',sites%ims
     ims=sites%ims
     do is=1,ims
+       write(uwrt,*)
        write(unitw,*)'SITE ',is
        write(unitw,*)'XPS ',is,sites%xps(:,is)
        write(unitw,*)'OCC ',is,sites%occ(is)
@@ -112,7 +115,6 @@ contains
     sites%xps(:,1:ims)=xpwork(:,1:ims)
     sites%typats(1,1:ims)=pack(atcf%ityp(1:im),lts(atcf%ityp(1:im)))
     sites%typatsor(1,1:ims)=sites%typats(1,1:ims)
-
     sites%typatscur= sites%typatsor
     sites%iatscur= sites%iatsor
     sites%occcur= sites%occor
@@ -124,7 +126,7 @@ contains
 
 
   subroutine build_from_gin(sites, ginfile,occmr)
-    character,intent(in) :: ginfile*80
+    character(len=*),intent(in) :: ginfile
     integer,intent(in),optional ::occmr
     class (sites_config)::sites
     integer::lat(3)
@@ -137,7 +139,7 @@ contains
     
     call newunit(lugin)
     open(unit=lugin, file=ginfile, status='unknown')
-
+    write(uwrt,*)'IN BFG'
     read (lugin, *) lat(1), lat(2), lat(3)
     read(lugin,*);    read(lugin,*);    read(lugin,*)
     read(lugin,*)imr
@@ -151,7 +153,7 @@ contains
     do ir=1,imr
        read(lugin, '(a)') ligne
        ligne = ' ' // ligne
-       ntl = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
+       nmots = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
        ntl=nmots-3
        if (ntl.gt.occm) then
           write(uwrt,*)'trop d atomes dans ce site augmenter maxocc à la compilation'
@@ -163,17 +165,16 @@ contains
              do i3=1,lat(3)
                 i=i+1
                 sites%occ(i)=ntl
-                do ic=1,3
-                   sites%xps(ic,i)=xpr(ic)/lat(ic)
-                   sites%typats(1:ntl,i)=typr(1:ntl)
-                end do
+                sites%xps(1,i)=(float(i1-1)+xpr(1))/lat(1)
+                sites%xps(2,i)=(float(i2-1)+xpr(2))/lat(2)
+                sites%xps(3,i)=(float(i3-1)+xpr(3))/lat(3)
+                sites%typats(1:ntl,i)=typr(1:ntl)
              end do
           end do
        end do
     end do
     sites%occor(:)=sites%occ(:)    
     sites%typatsor(:,1:ims)= sites%typats(:,1:ims)
-
     sites%typatscur= sites%typatsor
     sites%iatscur= sites%iatsor
     sites%occcur= sites%occor
@@ -189,6 +190,7 @@ contains
     if (present(occmr))occm=occmr
     
     sites%ims=ims
+    allocate(sites%lgul(ims))
     allocate(sites%xps(3,ims))
 !    allocate(sites%vSat(3,ims))
 
@@ -216,12 +218,12 @@ contains
   end subroutine alloc
 
 
-  subroutine fillandcheck(sites,atcf,celcf,boxcf)
+  subroutine fillandcheck(sites,atcf,celcf,boxcf,itapp)
     class(sites_config)::sites
     class(cell_config), intent(inout):: celcf
     class(atom_config),intent(inout)::atcf
     class(box_config),intent(inout)::boxcf
-
+    integer::itapp
     integer::is,ic,i,koo,i1,occs,nocc1,iv,ko1,sitei
     real(double)::xpnp(3,1),cv(3,1),xp(3,1),distis,distmin,xpici
 !    real(double)::xpnp(3,1),cv(3,1),xp(3,1),vsatc(3),distis,distmin,xpici
@@ -232,13 +234,12 @@ contains
        write (uwrt,*)'incoherence dans icaltabt FILL SITES',celcf%icaltabt,atcf%icaltabt
        call arret_ndm(.true.)
     end if
-
     call  fill (sites,atcf,celcf,boxcf,ltypesite)
 
     !  end subroutine fillandcheck
 
 !crc    sites%shiftm(:)=0.
-
+    sites%lgul=.false.
     do is=1,sites%ims
        nocc1=0
 !       write(100,*)sites%occ(i)
@@ -250,6 +251,7 @@ contains
    !    sites%shiftm(1:3)=sites%shiftm(1:3)/nocc1
 !CRC
        if(sites%occ(is).ne.sites%occcur(is)) then
+          sites%lgul(is)=.true.
           write(uwrt,*)'change in site occupation NUMBER',is
           write(uwrt,*)' occupations before after',sites%occcur(is),sites%occ(is)
           write(uwrt,*)' occupation types before',sites%typatscur(1:sites%occcur(is),is)
@@ -260,6 +262,7 @@ contains
 !memeat = all([(count(sites%typats == iv) == count(sites%typatscur == iv), iv = 1, ntyp)])
 !          write(uwrt,*)is,memeat
           if (.not.memeat) then
+             sites%lgul(is)=.true.
              write(uwrt,*)'change in site occupations NATURE',is
              block
                integer, allocatable :: h(:)
@@ -280,6 +283,15 @@ contains
           end if
        end if
     end do
+    if (any(sites%lgul)) then
+       write(unitsitetrack,*)'EVOL_SITES ', itapp
+       do is=1,sites%ims
+          if (sites%lgul(is)) then
+             write(unitsitetrack,'(I6,I3,*(I3))') is, sites%occ(is), sites%typats(1:sites%occ(is), is)
+          end if
+       end do
+       flush(unitsitetrack)
+    end if
     sites%occcur=sites%occ    
     sites%typatscur=sites%typats
     sites%iatscur(:,:)=sites%iats(:,:)
@@ -308,7 +320,7 @@ contains
     sites%occ(:)=0
     do i=1,atcf%im
        if (lts(atcf%ityp(i))) then 
-          koo = sites%ielat(i)                          ! Numero de la cellule
+          koo = atcf%ielat(i)                          ! Numero de la cellule
           distmin=1000
           sitei=0
           do is=1,sites%ims
@@ -342,7 +354,7 @@ contains
           is=sitei
           sites%occ(is)=sites%occ(is)+1
           occs=sites%occ(is)
-          !       write(uwrt,*)'occ',is,occs
+!          write(uwrt,*)'occ',is,occs
           sites%iats(occs,is)=i
           sites%typats(occs,is)=atcf%ityp(i)
 !          sites%vSat(:,is)=vsatc  ! n'a de sens que pour occ=1
@@ -466,6 +478,7 @@ contains
     logical, optional::lvacr
     logical::lvac
     character(len=256) :: sitegin,bsgin
+    integer::is
     namelist /inputsites/ltypesite,ibuildsite,sitegin,iteshiftcorr,ibss,bsgin,lbss
     lvac=.false.
     if( present(lvacr))lvac=lvacr
@@ -479,7 +492,12 @@ contains
     ibss=-1
 
     call newunit(unsitesin)
+
     open(unit=unsitesin, file=sitesin, status='unknown')
+    if (rang==0)then
+       call newunit(unitsitetrack)
+       open(unit=unitsitetrack, file='SITE_EVOL', status='unknown')
+    end if
     read(unsitesin,nml=inputsites)
     if ((lvac).and.(ibuildsite.ne.2)) then
        write(uwrt,*)'sites must be build with vacancies so ibuildsiteshould be 2'
@@ -506,8 +524,17 @@ contains
           call build_from_gin(sitesref, trim(bsgin))
        end select
     end if
-    call sites0%print
-    
+    if (rang==0)then
+       write(unitsitetrack,*)'INIT_SITES 0 ', sites0%ims
+       do is=1,sites0%ims
+          write(unitsitetrack,'(I6,I3,*(I3))') is, sites0%occ(is), sites0%typats(1:sites0%occ(is), is)
+       end do
+       flush(unitsitetrack)
+    end if
+!    if (rang==0)then
+!       write(uwrt,*)'SITES INIT',rang
+!       call sites0%print
+!    end if
   end subroutine initsites
     
   

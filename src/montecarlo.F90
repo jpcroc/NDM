@@ -137,7 +137,7 @@ contains
     logical::linitpot,lcalc
     integer::ipp,imdm=0,ic
     real(double)::fe2,res,xerf
-
+    character(len=:), allocatable  :: name_file
     beta = 1.0/(bk*Text)    
     call random_seed(size=seed_size)
     allocate(iseedt(seed_size))
@@ -212,8 +212,18 @@ contains
              case(1,3,33,44,11,55)
                 call init_instyp
              end select
-
-
+             if (lmegamaster) then 
+                if (iterasmol>0) then
+                   select case (dmtype)
+                   case (152)
+                      name_file='accept.000000000'
+                      call rasmolT(atconf_0,boxmcgc_p,namefr=name_file,latcomp=.true.,lappend=.true.)
+                   case default
+                      name_file='Conf0'
+                      call rasmolT(atconf_0,boxmcgc_p,namefr=name_file,latcomp=.true.,lappend=.true.)
+                   end select
+                end if
+             end if
              call initC1(ipp) ! initialise la configuration N+1
 
           else
@@ -223,6 +233,14 @@ contains
                 call init_instyp
              end select
              call initC0(ipp) ! initialise la configuration N+1
+             if (lmegamaster) then 
+                if (iterasmol>0) then
+                   name_file='Conf1'
+                   call rasmolT(atconf_0,boxmcgc_p,namefr=name_file,latcomp=.true.,lappend=.true.)
+                end if
+             end if
+
+
           end if
           if (lprahman) then
              call initlpr(atconf_1,cells_1,boxmcgc_p,pscgc)
@@ -357,7 +375,7 @@ contains
     end if
 
     if (dmtype==152) then
-       call pilot152
+       call pilot_152
     else
 
 
@@ -922,125 +940,6 @@ contains
   end subroutine montecarlo
 
 
-  subroutine pilot152
-
-    real(double)::beta, boltzfact,rand,Pacc,kindum,acceptance_rate,pressF,qeff,tempf
-    character :: extension*9
-    character(len=:), allocatable  :: name_file
-    integer::direction,i_path,ipp,n_accepted,iloc
-    logical::exist,ldistrib,lchange
-    beta = 1.0/(bk*Text)
-
-
-    
-    call config_atom_0(1)%copy_config(config_atom_old_0, lrescl=.true.)
-
-
-    !*****************************************
-    !*****************************************       
-    !*****************************************
-    n_accepted=0
-    if (nparapath==1) then ! une seule tentative de  changement de type ==> boucle simple
-       direction = 0 ! direction = 0 on ajoute un atome, = 1 on retire un atome
-       
-       call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
-
-#ifdef PARA
-          call mpi_world%barrier
-#endif
-          direction=0
-          ipp=1
-          atconf_0=> config_atom_0(ipp)
-          cells_0=>config_cells_0(ipp)
-          atconf_1=>config_atom_1(ipp)
-          cells_1=>config_cells_1(ipp)
-          boxmcgc_p=>boxmcgcpath(ipp)
-          
-          config_atom_old_0=atconf_0
-          box_old0=boxmcgc_p
-          config_cells_old=cells_0
-          iloc=1;lchange=.false.;ldistrib=.true.
-!!$          if (rang==0) then
-!!$             call atconf_0%print(unit=100)
-!!$             call cells_0%print(unit=200)
-!!$          flush (100);      flush (200)
-!!$          else
-!!$             call atconf_1%print(unit=101)
-!!$             call cells_1%print(unit=201)
-!!$             flush (201);          flush (101)
-!!$          end if
-
-          call calfoMCGC(iloc,lchange,ldistrib)
-          if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p)          
-          DO i_path = 1, n_path ! boucle à faire pour tous les procs
-             
-             if (lmegamaster)then
-                write(uwrt,*)
-                write(uwrt,*)'path ',i_path
-             end if
-             if (i_path.gt.1) call newC1_152(1)
-             ipp=1
-!             call atconf_0%print(unit=200+rang,caracT='xfi')
-!             call atconf_1%print(unit=300+rang,caracT='xfi')
-             
-             
-             if (lprahman) then
-                call langevinLPR(direction, protocol = protocol_mcc)
-             else
-                call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work) !
-             end if
-             !en ce point on a Weff
-             if (lbigmaster) then
-                tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
-                pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.
-                
-                Boltzfact=exp(-beta*Weff)
-
-                Pacc= min(1.,boltzfact)
-                call random_number(rand)
-!                Pacc=1.5
-!                call random_number(rand)
-                if (rand.le.Pacc) then ! acceptation
-                   n_accepted=n_accepted+1
-                   atconf_0=atconf_1
-                   cells_0=cells_1
-                   config_atom_old_0=atconf_0
-                   config_cells_old=cells_0
-                   box_old0=boxmcgc_p
-                   write(extension,'(i9.9)') i_path
-                   name_file='accept.'
-                   name_file=name_file//trim(extension)
-                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
-                   call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
-                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'ACCEPT 1 ', n_accepted,i_path,acceptance_rate
-                   if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p)
-
-                else   ! rejet retour au départ
-                   atconf_0=config_atom_old_0
-                   cells_0= config_cells_old
-                   boxmcgc_p=box_old0
-                   atconf_0%vp(:,:)=-1.*atconf_0%vp(:,:)
-                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
-                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'REJET 0', n_accepted,i_path,acceptance_rate
-                end if
-
-             end if
-             
-
-          end DO
-
-!*****************************************          
-!*****************************************          
-!*****************************************          
-!*****************************************          
-
-
-
-       else ! plusieurs tentatives de  changements de type en parallèle  ==> boucle aller et retour et test final
-
-       END if
-    
-  end subroutine pilot152
 
     
   
@@ -2663,6 +2562,7 @@ contains
           if (ins_typ==2) then
              call type_switch(idirectionmcgc)
           else if (dmtype==152) then
+             if ((lusesites).and.(lbigmaster))call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)          
              call  type_switch2
           end if
           call cells_1%init(boxmcgc_P,cells_0%nox(1),cells_0%nox(2),cells_0%nox(3), cells_0%natperc)
@@ -3939,6 +3839,126 @@ contains
     fcp=-bk*text*log(pins_inter/boxmcgc_p%volu)
   end subroutine probaUP
 
+  subroutine pilot_152
+
+    real(double)::beta, boltzfact,rand,Pacc,kindum,acceptance_rate,pressF,qeff,tempf
+    character :: extension*9
+    character(len=:), allocatable  :: name_file
+    integer::direction,i_path,ipp,n_accepted,iloc
+    logical::exist,ldistrib,lchange
+    beta = 1.0/(bk*Text)
+
+
+    
+    call config_atom_0(1)%copy_config(config_atom_old_0, lrescl=.true.)
+
+
+    !*****************************************
+    !*****************************************       
+    !*****************************************
+    n_accepted=0
+    if (nparapath==1) then ! une seule tentative de  changement de type ==> boucle simple
+       direction = 0 ! direction = 0 on ajoute un atome, = 1 on retire un atome
+       
+       call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
+
+#ifdef PARA
+          call mpi_world%barrier
+#endif
+          direction=0
+          ipp=1
+          atconf_0=> config_atom_0(ipp)
+          cells_0=>config_cells_0(ipp)
+          atconf_1=>config_atom_1(ipp)
+          cells_1=>config_cells_1(ipp)
+          boxmcgc_p=>boxmcgcpath(ipp)
+          
+          config_atom_old_0=atconf_0
+          box_old0=boxmcgc_p
+          config_cells_old=cells_0
+          iloc=1;lchange=.false.;ldistrib=.true.
+!!$          if (rang==0) then
+!!$             call atconf_0%print(unit=100)
+!!$             call cells_0%print(unit=200)
+!!$          flush (100);      flush (200)
+!!$          else
+!!$             call atconf_1%print(unit=101)
+!!$             call cells_1%print(unit=201)
+!!$             flush (201);          flush (101)
+!!$          end if
+
+          call calfoMCGC(iloc,lchange,ldistrib)
+          if ((lusesites).and.(lbigmaster))call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)          
+          DO i_path = 1, n_path ! boucle à faire pour tous les procs
+             
+             if (lmegamaster)then
+                write(uwrt,*)
+                write(uwrt,*)'path ',i_path
+             end if
+             if (i_path.gt.1) call newC1_152(1)
+             ipp=1
+!             call atconf_0%print(unit=200+rang,caracT='xfi')
+!             call atconf_1%print(unit=300+rang,caracT='xfi')
+             
+             
+             if (lprahman) then
+                call langevinLPR(direction, protocol = protocol_mcc)
+             else
+                call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work) !
+             end if
+             !en ce point on a Weff
+             if (lbigmaster) then
+                tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
+                pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.
+                
+                Boltzfact=exp(-beta*Weff)
+
+                Pacc= min(1.,boltzfact)
+                call random_number(rand)
+!                Pacc=1.5
+!                call random_number(rand)
+                if (rand.le.Pacc) then ! acceptation
+                   n_accepted=n_accepted+1
+                   atconf_0=atconf_1
+                   cells_0=cells_1
+                   config_atom_old_0=atconf_0
+                   config_cells_old=cells_0
+                   box_old0=boxmcgc_p
+                   write(extension,'(i9.9)') i_path
+                   name_file='accept.'
+                   name_file=name_file//trim(extension)
+                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
+                   call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
+                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'ACCEPT 1 ', n_accepted,i_path,acceptance_rate
+                   if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,i_path)
+
+                else   ! rejet retour au départ
+                   atconf_0=config_atom_old_0
+                   cells_0= config_cells_old
+                   boxmcgc_p=box_old0
+                   atconf_0%vp(:,:)=-1.*atconf_0%vp(:,:)
+                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
+                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'REJET 0', n_accepted,i_path,acceptance_rate
+                end if
+
+             end if
+             
+
+          end DO
+
+!*****************************************          
+!*****************************************          
+!*****************************************          
+!*****************************************          
+
+
+
+       else ! plusieurs tentatives de  changements de type en parallèle  ==> boucle aller et retour et test final
+
+       END if
+    
+     end subroutine pilot_152
+
   
   subroutine type_switch2
 
@@ -3954,39 +3974,44 @@ contains
     im = atconf_1%im
 
     call tirer_atome(ltypswitch(atconf_0%ityp(1:im)), iatsw1, natsw1,ok)
+    write(uwrt,*)'IATSW1 ', iatsw1,natsw1
     if (.not. ok) return
     typat1 = atconf_0%ityp(iatsw1)
-
-!!$    if (lswitchvac) then
-!!$       natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
-!!$       nvac=count(sites0%occ(1:sites0%ims)==0)
-!!$       npswtot=natsw2+nvac
-!!$       call random_number(zr)
-!!$       idt = min(1 + int(zr*npswtot), npswtot)
-!!$       if (idt.gt.natsw2) then ! vac
-!!$          call tirer_atome(sites0%occ(1:sites0%ims)==0, ivac, nvac2,ok)
-!!$          if ((nvac /= nvac2) .or. (.not. ok)) then
-!!$             write(uwrt,*)'pb tirage lacune'
-!!$             call arret_ndm
-!!$          end if
-!!$          xvac(:,1)=sites0%xps(:,ivac)
-!!$          call cryst_to_cart (1, xvac, boxmcgc_p%at, 1) !cart vers cryst cryst vers cart sur cv
-!!$          write(uwrt,*)'CONF0 at',iatsw1,atconf_0%ityp(iatsw1),'in POS',1d8*atconf_0%xp(:,iatsw1)
-!!$          atconf_1%xp(:,iatsw1)=xvac(:,1)
-!!$          write(uwrt,*)'CONF1 at',iatsw1,atconf_0%ityp(iatsw1),'in VAC',1d8*atconf_1%xp(:,iatsw1)          
-!!$         return
-!!$       end if
-!!$    end if
+    nvac=0 ; nvac2=0
+!    write(uwrt,*)'SITES TSW2',rang
+!    call sites0%print
+    if (lswitchvac) then
+       natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
+       nvac=count(sites0%occ(1:sites0%ims)==0)
+       npswtot=natsw2+nvac
+       write(uwrt,*)'NVAC ', nvac,natsw2,npswtot
+       call random_number(zr)
+       idt = min(1 + int(zr*npswtot), npswtot)
+       if (idt.gt.natsw2) then ! vac
+          call tirer_atome(sites0%occ(1:sites0%ims)==0, ivac, nvac2,ok)
+          write(uwrt,*)'nvac2 ',nvac2
+          if ((nvac /= nvac2) .or. (.not. ok)) then
+             write(uwrt,*)'pb tirage lacune'
+             call arret_ndm
+          end if
+          xvac(:,1)=sites0%xps(:,ivac)
+          call cryst_to_cart (1, xvac, boxmcgc_p%at, 1) !cart vers cryst cryst vers cart sur cv
+          write(uwrt,*)'CONF0 at',iatsw1,atconf_0%ityp(iatsw1),'in POS',1d8*atconf_0%xp(:,iatsw1)
+          atconf_1%xp(:,iatsw1)=xvac(:,1)
+          write(uwrt,*)'CONF1 at',iatsw1,atconf_0%ityp(iatsw1),'in VAC',1d8*atconf_1%xp(:,iatsw1)          
+         return
+       end if
+    end if
 !pas une vac
-!!$    call tirer_atome(ltypswitch(atconf_1%ityp(1:im)) .and. atconf_1%ityp(1:im) /= typat1, iatsw2, natsw2,ok)
-!!$    if (.not. ok) return
-!!$    typat2 = atconf_1%ityp(iatsw2)
-!!$    write(uwrt,*)'CONF0 i1',iatsw1,atconf_0%ityp(iatsw1),'i2',iatsw2,atconf_0%ityp(iatsw2)
-!!$    atconf_1%ityp(iatsw2)=typat1
-!!$    atconf_1%vp(:,iatsw2)=atconf_1%vp(:,iatsw2)*cm(typat1)/cm(typat2)
-!!$    atconf_1%ityp(iatsw1)=typat2
-!!$    atconf_1%vp(:,iatsw1)=atconf_1%vp(:,iatsw1)*cm(typat2)/cm(typat1)
-!!$    write(uwrt,*)'CONF1 i1',iatsw1,atconf_1%ityp(iatsw1),'i2',iatsw2,atconf_1%ityp(iatsw2)
+    call tirer_atome(ltypswitch(atconf_1%ityp(1:im)) .and. atconf_1%ityp(1:im) /= typat1, iatsw2, natsw2,ok)
+    if (.not. ok) return
+    typat2 = atconf_1%ityp(iatsw2)
+    write(uwrt,*)'CONF0 i1',iatsw1,atconf_0%ityp(iatsw1),'i2',iatsw2,atconf_0%ityp(iatsw2)
+    atconf_1%ityp(iatsw2)=typat1
+    atconf_1%vp(:,iatsw2)=atconf_1%vp(:,iatsw2)*cm(typat1)/cm(typat2)
+    atconf_1%ityp(iatsw1)=typat2
+    atconf_1%vp(:,iatsw1)=atconf_1%vp(:,iatsw1)*cm(typat2)/cm(typat1)
+    write(uwrt,*)'CONF1 i1',iatsw1,atconf_1%ityp(iatsw1),'i2',iatsw2,atconf_1%ityp(iatsw2)
 
 
   end subroutine type_switch2
@@ -3997,17 +4022,18 @@ contains
    integer, intent(out) :: iat,nat      ! indice tiré (0 si aucun candidat)
    logical, intent(out) :: ok       ! .false. si aucun candidat
    integer, allocatable :: icib(:)
-   integer :: i, n
+   integer :: i
    real(double) :: zr
 
    icib = pack([(i, i = 1, size(masque))], masque)
-   n  = size(icib)
-   ok = (n > 0)
+   nat  = size(icib)
+   ok = (nat > 0)
    iat = 0
    if (.not. ok) return
 
    call random_number(zr)
-   iat = icib(min(1 + int(zr*n), n))
+   iat = icib(min(1 + int(zr*nat), nat))
+
  end subroutine tirer_atome
 end module montecarlo_mod
 

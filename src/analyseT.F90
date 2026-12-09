@@ -89,7 +89,7 @@ contains
     end if
 
     if (lusesites) then
-       call sites0%fillandcheck(atdml,celndm,boxndm)
+       call sites0%fillandcheck(atdml,celndm,boxndm,iteration)
     end if
 
 
