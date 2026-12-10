@@ -28,9 +28,9 @@ contains
          &lcasca,lcontr,ldemitab,leev,leparat,lfilm,linstantfda,linstantrdf,&
          &llangevin,lnemd,lperiod,lpkbar,lposmoy,lprahman,lprteat,lprteattotm,lprtfat,lprtsigat,lsigat,lsigatcel,&
          &lsuivinonpbc,ltberendsen,lthoover,ltnose,ltpcel,lucell,lwgin,nfda,h0R,&
-         &nrdf,rang,rcangle,rcrdf,tautcon,tdepla,tdepla2,text,tfcou,iteprtkin&
-         &,tpseuils,tstep,unite,unitp,lenfnam,fnam,lanaposart,lpconxyz,iattcl,lswitchvac&
-         &, lax,ldecoup,lspaceNDM,latcomp,dilat,lrestartmcgc,lspecialinit,lmaxvp,vplim,lwrtfpfin
+         &nrdf,rang,rcangle,rcrdf,tautcon,tdepla,tdepla2,text,tfcou,iteprtkin,&
+         &tpseuils,tstep,unite,unitp,lenfnam,fnam,lanaposart,lpconxyz,iattcl,lswitchvac,wswvac,&
+         &lax,ldecoup,lspaceNDM,latcomp,dilat,lrestartmcgc,lspecialinit,lmaxvp,vplim,lwrtfpfin
 #ifdef LAMMPS_VERSION
      USE gen_com_m, only:uwrt, energy_conversion_lammps, position_conversion_lammps, pressure_conversion_lammps
 #endif
@@ -103,7 +103,7 @@ contains
          &noxyzkmin,noxyzkmax,lpartarps,lspring,k_spring,i_neb_drag,protocol_mcc,lmaxvp,vplim,&
          sig0stara,sig0starb,sig0starc,ntempbabar,ltransf,itypchg1,itypchg2,&
          &nbabarprocs,bbtempmin,bbtempmax,itbtherm,itbprod,lbetagrid,iattcl,lwrtfpfin,&
-         lusesites,ltypswitch,lswitchvac
+         lusesites,ltypswitch,lswitchvac,wswvac
 
 
     !
@@ -389,6 +389,7 @@ contains
     itypchg2=0
     ltypswitch=.true.
     lswitchvac=.false.
+    wswvac=0.5
     ldecalcor=.true.
     kmin=0. ! min kinetic energy for arps
     kmax=0. ! max kinetic energy for arps

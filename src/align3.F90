@@ -20,6 +20,7 @@
 !=======================================================================
 module align_ref_mod
   USE T_kind_param_m,only:double,long
+  USE gen_com_m, only:rang,uwrt
   implicit none
 
 
@@ -131,6 +132,36 @@ contains
 
     cm0_out = cm0
     deallocate(Xu, Xr, wt)
+    block
+      real(double), parameter :: rad2deg = 180.0 / acos(-1.0)
+      real(double) :: rotvec(3), roll, pitch, yaw, darc
+      
+      ! Translation
+      if (rang==0) write(uwrt,'(a,3f12.6,a,f12.6)') ' translation dcm =', dcm, '   |dcm| =', &
+           sqrt(sum(dcm**2))
+      
+      ! Rotation : angle et axe
+      if (rang==0) write(uwrt,'(a,f12.6,a,3f10.6)') ' rotation theta (deg) =', theta*rad2deg, &
+           '   axe =', axis
+      
+      ! Vecteur rotation (deg) ~ angles autour de x, y, z si theta petit
+      rotvec = theta * axis * rad2deg
+      if (rang==0) write(uwrt,'(a,3f12.6)') ' vecteur rotation (deg) =', rotvec
+      
+      ! Angles d'Euler ZYX (R = Rz(yaw) Ry(pitch) Rx(roll))
+!      pitch = asin(max(-1.0, min(1.0, -R(3,1))))
+!      roll  = atan2(R(3,2), R(3,3))
+!      yaw   = atan2(R(2,1), R(1,1))
+!      if (rang==0) write(uwrt,'(a,3f12.6)') ' Euler roll,pitch,yaw (deg) =', &
+!           roll*rad2deg, pitch*rad2deg, yaw*rad2deg
+      
+      ! Déplacement dû à la rotation en bord de boîte (~ theta * L/2)
+      darc = theta * 0.5! * maxval(box)
+      if (rang==0) write(uwrt,'(a,f12.6)') ' deplacement rotation a L/2 =', darc
+
+      ! Qualité
+      if (rang==0) write(uwrt,'(a,2f12.6)') ' RMSD avant / apres =', rmsd_before, rmsd_after
+    end block
   end subroutine pbc_align_ref
 
   !---------------------------------------------------------------------
@@ -196,11 +227,15 @@ subroutine apply_rigid(N, X2, R, cm0, dcm)
 !  real(double), intent(out) :: X2c(3,N)
 
   real(double) :: d(3)
-  integer  :: i
+  integer  :: i,ic
   do i = 1, N
      d = X2(:,i) - cm0
      d = d - anint(d )          ! image la plus proche de cm0
      X2(:,i) = matmul(R, d) + cm0 + dcm
+     do ic=1,3
+        if (X2(ic,i).ge.1.) x2(ic,i)=x2(ic,i)-1.
+        if (X2(ic,i).lt.0.) x2(ic,i)=x2(ic,i)+1
+     end do
   end do
 end subroutine apply_rigid
   

@@ -3,7 +3,7 @@ module montecarlo_mod
   USE gen_com_m,only:uwrt,lwrt,  lperiod, tstep, timel, tstep,  itetabvois,lenfnam,&
        & iterasmol,itetemp, temp, kine, pi, bk, Text, gamlg,gamprfact,one,pi,text,tinit,&
        &lspaceNDM,rang,iteration,firsttime_lammps,erg2ev,fnam,fnamcout,unitP,dmtype,&
-       &lrestartmcgc,imm_glob,iseed,sig,lprahman,sigext,ihbox0,sigtot,sigkine,lswitchvac
+       &lrestartmcgc,imm_glob,iseed,sig,lprahman,sigext,ihbox0,sigtot,sigkine,lswitchvac,wswvac
   USE atomconfig,only:atom_config,atom_config_d, switch_atom
   USE cellconfig, only:cell_config, caltabtC
   USE var_pot,only:ntyp,cm,gamlt
@@ -19,7 +19,7 @@ module montecarlo_mod
   use paraconfig,only:para_config,commconstr,initparapuresp
   USE Parrinello_Rahman,only:initlpr
   USE init_simple_mod,only:init_simple
-   USE calerf_mod
+  USE calerf_mod
 
 #ifdef PARA
   use Tpara,only:grp_world,nprocs,myidsp,MPI_COMM_space,nprocspace,ierr,mpi_comm_world,&
@@ -53,7 +53,7 @@ module montecarlo_mod
   type, extends (atom_config_d):: atom_config_mc
      real(double), allocatable :: proba_des(:) !defini pr chaque atome mais utile que pour O dans notre cas
      real(double) :: proba_ins !defini par POSITION, donc pas un tableau
-  contains
+   contains
      procedure, pass :: init => init_atom_config_mc
      procedure, pass :: copy_atom => copy_atom_mc
      procedure, pass :: copy_config => copy_config_mc
@@ -283,12 +283,12 @@ contains
        if (rang==0) then
           write(uwrt,*)'***SPRING CALCULATION***'
           write(uwrt,'(A)')'Free energy of the spring to ADD to &
-&the calculated chamical potential at the very end (in eV) (second value is better if non zero)'
+               &the calculated chamical potential at the very end (in eV) (second value is better if non zero)'
           write(uwrt,*)'FEspring=',FEspring,fe2
        end if
     end if
 
-          
+
   end subroutine init_montecarlo
 
   subroutine montecarlo
@@ -379,557 +379,557 @@ contains
     else
 
 
-    if (lmegamaster) then
-       if (dmtype==151)open(UNIT= 754, FILE="analyse_file.151")!, STATUS = 'new')
-    end if
-    !  if (rang==0) write(uwrt,*)' IN MCGC nbatplus, idirection',nbatplus,idirectionmcgc
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    
-    if (lrestartmcgc) then
        if (lmegamaster) then
-          write(*,*) 'imm_n, imm_1', config_atom_0(1)%imm, config_atom_1(1)%imm
-          write(*,*) 'im_0, im_1', config_atom_0(1)%im, config_atom_1(1)%im
-          call config_atom_old_0%init(config_atom_0(1)%im, config_atom_0(1)%imm, config_atom_0(1)%ltabvois,&
-               &im_glob=config_atom_0(1)%im_glob,imm_glob=imm_glob)
-          call config_atom_old_1%init(config_atom_1(1)%im, config_atom_0(1)%imm,config_atom_1(1)%ltabvois,&
-               &im_glob=config_atom_1(1)%im_glob,imm_glob=imm_glob)
-          fnamread= fnam(1:lenfnam)//'.N.cout'
-          !  write(uwrt,*)'R1',config_atom_0(1)%imm
-          call read_cin(box_old0,1,config_atom_old_0%atom_config_d,config_atom_0(1)%imm,fnamread) ! 1=complet
-          fnamread= fnam(1:lenfnam)//'.NP1.cout'
-          ! write(uwrt,*)'R2',config_atom_0(1)%imm
-          call read_cin(box_old1,1,config_atom_old_1%atom_config_d,config_atom_0(1)%imm,fnamread) ! 1=complet
-          !seul MEGAMASTER A LES POSITIONS OLD
-          call config_atom_old_0%copy_config(config_atom_0(1), lrescl=.true.)          
-          call config_atom_old_1%copy_config(config_atom_1(1), lrescl=.true.) 
-          call caltabtC(config_cells_0(1),config_atom_0(1),lperiod,box_old0,lchktrav=.false.)
-          call caltabtC(config_cells_1(1),config_atom_1(1),lperiod,box_old1,lchktrav=.false.)
+          if (dmtype==151)open(UNIT= 754, FILE="analyse_file.151")!, STATUS = 'new')
+       end if
+       !  if (rang==0) write(uwrt,*)' IN MCGC nbatplus, idirection',nbatplus,idirectionmcgc
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+       if (lrestartmcgc) then
+          if (lmegamaster) then
+             write(*,*) 'imm_n, imm_1', config_atom_0(1)%imm, config_atom_1(1)%imm
+             write(*,*) 'im_0, im_1', config_atom_0(1)%im, config_atom_1(1)%im
+             call config_atom_old_0%init(config_atom_0(1)%im, config_atom_0(1)%imm, config_atom_0(1)%ltabvois,&
+                  &im_glob=config_atom_0(1)%im_glob,imm_glob=imm_glob)
+             call config_atom_old_1%init(config_atom_1(1)%im, config_atom_0(1)%imm,config_atom_1(1)%ltabvois,&
+                  &im_glob=config_atom_1(1)%im_glob,imm_glob=imm_glob)
+             fnamread= fnam(1:lenfnam)//'.N.cout'
+             !  write(uwrt,*)'R1',config_atom_0(1)%imm
+             call read_cin(box_old0,1,config_atom_old_0%atom_config_d,config_atom_0(1)%imm,fnamread) ! 1=complet
+             fnamread= fnam(1:lenfnam)//'.NP1.cout'
+             ! write(uwrt,*)'R2',config_atom_0(1)%imm
+             call read_cin(box_old1,1,config_atom_old_1%atom_config_d,config_atom_0(1)%imm,fnamread) ! 1=complet
+             !seul MEGAMASTER A LES POSITIONS OLD
+             call config_atom_old_0%copy_config(config_atom_0(1), lrescl=.true.)          
+             call config_atom_old_1%copy_config(config_atom_1(1), lrescl=.true.) 
+             call caltabtC(config_cells_0(1),config_atom_0(1),lperiod,box_old0,lchktrav=.false.)
+             call caltabtC(config_cells_1(1),config_atom_1(1),lperiod,box_old1,lchktrav=.false.)
+             if(dmtype==151) then
+                if(direction==0) then
+                   config_cells_old=config_cells_0(1)
+                else
+                   config_cells_old=config_cells_1(1)
+                end if
+             end if
+             !recalculer les probas du systeme
+             atconf_1=>config_atom_1(1)
+             if (direction == 0) then
+                boxmcgcpath(1)=box_old0
+             else
+                boxmcgcpath(1)=box_old1
+             end if
+             boxmcgc_p=>boxmcgcpath(1)
+             call calcul_proba_des
+             xp_np1(:)=atconf_1%xp(:,atconf_1%im)
+             atconf_1%proba_ins= calcul_proba_ins (xp_np1)
+
+             !recopier les nouvelles configs dans old 1
+             call config_atom_1(1)%copy_config(config_atom_old_1,lrescl=.true.)
+             call restart_chemin(travail_prec, dir_prec)
+             Wprec = travail_prec
+             direction = 1 - dir_prec !si on avait 0 on repart de 1 et si on avait 1 on repart de 0.
+             if (direction == 0) then
+                call analyse_montecarlo(config_atom_0(1),config_cells_0(1),boxmcgcpath(1),'SystN_init')
+             else
+                call analyse_montecarlo(config_atom_1(1),config_cells_1(1),boxmcgcpath(1),'SystNP1_init')
+             end if !analyse_montecarlo
+          end if ! if megamaster
+
+          !il s'agit d'envoyer a tous les procs la direction, le Wprec et les config old et new
+          if (lbigmaster) then
+
+             call parapath%mpi_master%bcast(0,Wprec)
+             call parapath%mpi_master%bcast(0,direction)
+
+#ifdef PARA
+
+             if (lparapath) then
+                if (lprahman) call boxmcgcpath(1)%master2slave(0,parapath%mpi_master)
+                call config_atom_0(1)%atom_config_d%send2all(0,parapath%mpi_master)
+                call config_atom_1(1)%atom_config_d%send2all(0,parapath%mpi_master)
+
+                call config_cells_0(1)%send2all(0,parapath%mpi_master)
+                call config_cells_1(1)%send2all(0,parapath%mpi_master)
+             end if
+#endif
+
+             do ipp=2,nparapath
+                config_cells_0(ipp)= config_cells_0(1)
+                config_cells_1(ipp)= config_cells_1(1)
+                config_atom_0(ipp)=config_atom_0(1)
+                config_atom_1(ipp)=config_atom_1(1)
+                boxmcgcpath(ipp)=boxmcgcpath(1)
+             end do
+
+
+             ipch = 1 !utile pour la suite de la boucle sur les chemins
+          end if !bigmaster
+
+          !recalculer les forces
+          call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation dulambda a 0 pour le premier melange des forces
+          iloc=1;lchange=.false.;ldistrib=.true.
+          call calfoMCGC(iloc,lchange,ldistrib)
+          ! a la fin de lrestart, tous les procs ont N et N+1 courants pareil + old0 et old1 sont connus + Wprec + direction 
+          ! de meme que les proba ont ete calculees
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+       else !cas où lrestart = .false. 
+
+          !deplacé !
+          if (lbigmaster) then
+             ! sauvegarde du système
+             if (idirectionmcgc == 0) then
+                boxmcgc_p=>boxmcgcpath(1)
+                call config_atom_0(1)%copy_config(config_atom_old_0, lrescl=.true.)
+                box_old0=boxmcgcpath(1)
+
+             else
+                box_old1=boxmcgcpath(1)
+                do ipp=1,nparapath
+                   atconf_1=>config_atom_1(ipp)
+                   boxmcgc_p=>boxmcgcpath(ipp)
+
+                   call calcul_proba_des ! on initialise une désintégration qui va être accepté (car c'est la première) : Il faut calculer les proba pour les mettre dans OLD etdans config_atom_1
+                   call atconf_1%copy_config(config_atom_old_1, lrescl=.true.)
+                end do
+             end if
+          end if
+          if (idirectionmcgc == 0) then
+             call analyse_montecarlo(config_atom_0(1),config_cells_0(1),boxmcgcpath(1),'SystN_init')
+          else
+             call analyse_montecarlo(config_atom_1(1),config_cells_1(1),boxmcgcpath(1),'SystNP1_init')
+          end if
           if(dmtype==151) then
              if(direction==0) then
                 config_cells_old=config_cells_0(1)
              else
                 config_cells_old=config_cells_1(1)
              end if
-          end if
-          !recalculer les probas du systeme
-          atconf_1=>config_atom_1(1)
-          if (direction == 0) then
-             boxmcgcpath(1)=box_old0
-          else
-             boxmcgcpath(1)=box_old1
-          end if
-          boxmcgc_p=>boxmcgcpath(1)
-          call calcul_proba_des
-          xp_np1(:)=atconf_1%xp(:,atconf_1%im)
-          atconf_1%proba_ins= calcul_proba_ins (xp_np1)
-
-          !recopier les nouvelles configs dans old 1
-          call config_atom_1(1)%copy_config(config_atom_old_1,lrescl=.true.)
-          call restart_chemin(travail_prec, dir_prec)
-          Wprec = travail_prec
-          direction = 1 - dir_prec !si on avait 0 on repart de 1 et si on avait 1 on repart de 0.
-          if (direction == 0) then
-             call analyse_montecarlo(config_atom_0(1),config_cells_0(1),boxmcgcpath(1),'SystN_init')
-          else
-             call analyse_montecarlo(config_atom_1(1),config_cells_1(1),boxmcgcpath(1),'SystNP1_init')
-          end if !analyse_montecarlo
-       end if ! if megamaster
-
-       !il s'agit d'envoyer a tous les procs la direction, le Wprec et les config old et new
-       if (lbigmaster) then
-
-          call parapath%mpi_master%bcast(0,Wprec)
-          call parapath%mpi_master%bcast(0,direction)
-
-#ifdef PARA
-
-          if (lparapath) then
-             if (lprahman) call boxmcgcpath(1)%master2slave(0,parapath%mpi_master)
-             call config_atom_0(1)%atom_config_d%send2all(0,parapath%mpi_master)
-             call config_atom_1(1)%atom_config_d%send2all(0,parapath%mpi_master)
-
-             call config_cells_0(1)%send2all(0,parapath%mpi_master)
-             call config_cells_1(1)%send2all(0,parapath%mpi_master)
-          end if
-#endif
-
-          do ipp=2,nparapath
-             config_cells_0(ipp)= config_cells_0(1)
-             config_cells_1(ipp)= config_cells_1(1)
-             config_atom_0(ipp)=config_atom_0(1)
-             config_atom_1(ipp)=config_atom_1(1)
-             boxmcgcpath(ipp)=boxmcgcpath(1)
-          end do
 
 
-          ipch = 1 !utile pour la suite de la boucle sur les chemins
-       end if !bigmaster
-
-       !recalculer les forces
-       call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation dulambda a 0 pour le premier melange des forces
-       iloc=1;lchange=.false.;ldistrib=.true.
-       call calfoMCGC(iloc,lchange,ldistrib)
-       ! a la fin de lrestart, tous les procs ont N et N+1 courants pareil + old0 et old1 sont connus + Wprec + direction 
-       ! de meme que les proba ont ete calculees
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!***********************!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-    else !cas où lrestart = .false. 
-
-       !deplacé !
-       if (lbigmaster) then
-          ! sauvegarde du système
-          if (idirectionmcgc == 0) then
-             boxmcgc_p=>boxmcgcpath(1)
-             call config_atom_0(1)%copy_config(config_atom_old_0, lrescl=.true.)
-             box_old0=boxmcgcpath(1)
-
-          else
-             box_old1=boxmcgcpath(1)
-             do ipp=1,nparapath
-                atconf_1=>config_atom_1(ipp)
-                boxmcgc_p=>boxmcgcpath(ipp)
-
-                call calcul_proba_des ! on initialise une désintégration qui va être accepté (car c'est la première) : Il faut calculer les proba pour les mettre dans OLD etdans config_atom_1
-                call atconf_1%copy_config(config_atom_old_1, lrescl=.true.)
-             end do
-          end if
-       end if
-       if (idirectionmcgc == 0) then
-          call analyse_montecarlo(config_atom_0(1),config_cells_0(1),boxmcgcpath(1),'SystN_init')
-       else
-          call analyse_montecarlo(config_atom_1(1),config_cells_1(1),boxmcgcpath(1),'SystNP1_init')
-       end if
-       if(dmtype==151) then
-          if(direction==0) then
-             config_cells_old=config_cells_0(1)
-          else
-             config_cells_old=config_cells_1(1)
           end if
 
-
-       end if
-
-       do ipp=1,nparapath
-          lcalc=.false.
-          if (lparapath) then
-             if (parapath%image+1==ipp) then
+          do ipp=1,nparapath
+             lcalc=.false.
+             if (lparapath) then
+                if (parapath%image+1==ipp) then
+                   lcalc=.true.
+                end if
+             else
                 lcalc=.true.
              end if
-          else
-             lcalc=.true.
-          end if
-          if (lcalc) then
-             !          write(uwrt,*)'CALC1',rang,ipp
-             atconf_0=> config_atom_0(ipp)
-             cells_0=>config_cells_0(ipp)
-             atconf_1=>config_atom_1(ipp)
-             cells_1=>config_cells_1(ipp)
-             boxmcgc_p=>boxmcgcpath(ipp)
+             if (lcalc) then
+                !          write(uwrt,*)'CALC1',rang,ipp
+                atconf_0=> config_atom_0(ipp)
+                cells_0=>config_cells_0(ipp)
+                atconf_1=>config_atom_1(ipp)
+                cells_1=>config_cells_1(ipp)
+                boxmcgc_p=>boxmcgcpath(ipp)
 
 
-             direction = idirectionmcgc ! direction = 0 on ajoute un atome, = 1 on retire un atome
+                direction = idirectionmcgc ! direction = 0 on ajoute un atome, = 1 on retire un atome
 
-             call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
-             iloc=1;lchange=.true.;ldistrib=.true.
-             call calfoMCGC(iloc,lchange,ldistrib)
-!             write(uwrt,*)'MCCDBG1 ', rang
-             !pour le premier chemin: sens positif, d'ajout d'une particule et acceptation
+                call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
+                iloc=1;lchange=.true.;ldistrib=.true.
+                call calfoMCGC(iloc,lchange,ldistrib)
+                !             write(uwrt,*)'MCCDBG1 ', rang
+                !pour le premier chemin: sens positif, d'ajout d'une particule et acceptation
 
-             if (lprahman) then
-                call langevinLPR(direction, protocol = protocol_mcc)
-             else
-                call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work)
-             end if
-             !if (lbigmaster) write(uwrt,'(A,I2,3G15.7)')'potist', direction,Weff*erg2ev,Qeff*erg2ev,work*erg2ev
-             ! if LPR call langevinPc
-             if (idirectionmcgc == 0) then 
-                weff_npp(ipp)= +Weff
-                pot_npp(ipp)= potist_1
-             else
-                weff_npp(ipp)= -Weff
-                pot_npp(ipp)= potist_1
-             end if
-             if (lbigmaster) then
-
-                if (idirectionmcgc==0) then
-                   tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
+                if (lprahman) then
+                   call langevinLPR(direction, protocol = protocol_mcc)
                 else
-                   tempf=tempinstt(atconf_0,kindum,latcomp=.true.)
+                   call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work)
                 end if
-                pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.0
-                select case(ins_typ)
+                !if (lbigmaster) write(uwrt,'(A,I2,3G15.7)')'potist', direction,Weff*erg2ev,Qeff*erg2ev,work*erg2ev
+                ! if LPR call langevinPc
+                if (idirectionmcgc == 0) then 
+                   weff_npp(ipp)= +Weff
+                   pot_npp(ipp)= potist_1
+                else
+                   weff_npp(ipp)= -Weff
+                   pot_npp(ipp)= potist_1
+                end if
+                if (lbigmaster) then
+
+                   if (idirectionmcgc==0) then
+                      tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
+                   else
+                      tempf=tempinstt(atconf_0,kindum,latcomp=.true.)
+                   end if
+                   pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.0
+                   select case(ins_typ)
                    case(1,3,33,44,11,55)
-                      
+
                       !                   call parapath%mpi_master%sum(rcpath)
                       write(uwrt,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
                       if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
                       !                   write(uwrt,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
-                      
+
                    case default
-                      
+
                       if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV
                       write(uwrt,*)'Weff eV ', ipp,weff_npp(ipp)*erg2eV
                    end select
                 end if
-             !if (lbigmaster)write(uwrt,*)'potist', ipp,potist_0,potist_1
-          end if
-
-       end do
-       if (dmtype==15) then
-          if ((lbigmaster).and.(lparapath)) then
-             call parapath%mpi_master%sum(weff_npp)
-             call parapath%mpi_master%sum(pot_npp)
-          end if
-
-          if (lbigmaster) then 
-             if (lmegamaster) then
-                if (nparapath.gt.1) then
-                   call random_number(zr1)
-
-                   ipch=1+int(nparapath*zr1) ! choix aléatoire débile
-                   write(uwrt,*)'chemin choisi aléatoirement',ipch
-                else
-                   ipch=1
-                end if
+                !if (lbigmaster)write(uwrt,*)'potist', ipp,potist_0,potist_1
              end if
 
-             call parapath%mpi_master%bcast(0,ipch)
+          end do
+          if (dmtype==15) then
+             if ((lbigmaster).and.(lparapath)) then
+                call parapath%mpi_master%sum(weff_npp)
+                call parapath%mpi_master%sum(pot_npp)
+             end if
 
-          Weff=weff_npp(ipch) !on a effectué le chnment de signe si retrait
+             if (lbigmaster) then 
+                if (lmegamaster) then
+                   if (nparapath.gt.1) then
+                      call random_number(zr1)
+
+                      ipch=1+int(nparapath*zr1) ! choix aléatoire débile
+                      write(uwrt,*)'chemin choisi aléatoirement',ipch
+                   else
+                      ipch=1
+                   end if
+                end if
+
+                call parapath%mpi_master%bcast(0,ipch)
+
+                Weff=weff_npp(ipch) !on a effectué le chnment de signe si retrait
 
 #ifdef PARA
-          if (lparapath) then 
-             call config_atom_0(ipch)%send2all(ipch-1,parapath%mpi_master)
-             call config_atom_1(ipch)%send2all(ipch-1,parapath%mpi_master)
-             call config_cells_0(ipch)%send2all(ipch-1,parapath%mpi_master)
-             call config_cells_1(ipch)%send2all(ipch-1,parapath%mpi_master)
-             call boxmcgcpath(ipch)%master2slave(ipch-1,parapath%mpi_master)
-          end if
+                if (lparapath) then 
+                   call config_atom_0(ipch)%send2all(ipch-1,parapath%mpi_master)
+                   call config_atom_1(ipch)%send2all(ipch-1,parapath%mpi_master)
+                   call config_cells_0(ipch)%send2all(ipch-1,parapath%mpi_master)
+                   call config_cells_1(ipch)%send2all(ipch-1,parapath%mpi_master)
+                   call boxmcgcpath(ipch)%master2slave(ipch-1,parapath%mpi_master)
+                end if
 
 
 #endif          
 
-          atconf_1=>config_atom_1(ipch)
-          boxmcgc_p=>boxmcgcpath(ipch)
-          if (idirectionmcgc == 0) then
-             if (lmegamaster) then
-                epotnp1min=pot_npp(ipch)
-                fnamcout = fnam(1:lenfnam)//'.NP1min.cout'
-                write(uwrt,*)'new epotnp1min ', epotnp1min*erg2ev
-                call sauvegardeT(config_atom_1(ipch),config_cells_1(ipch),boxmcgcpath(ipch),5,fnamcout,latcomp=.true.)
-             end if
-             call calcul_proba_des ! on vient de choisir ipch qui est accepté. On calcule les proba pour : 1:choisir les atomes à désintégrer et mettre dans old_1 pour les calculs du biais
-             call config_atom_1(ipch)%copy_config(config_atom_old_1, lrescl=.true.)
-             box_old1=boxmcgcpath(ipch)
-          else
-             xp_np1(:)=atconf_1%xp(:,atconf_1%im)
-             atconf_1%proba_ins= calcul_proba_ins (xp_np1)
-
-             call config_atom_0(ipch)%copy_config(config_atom_old_0, lrescl=.true.)
-             box_old0=boxmcgcpath(ipch)
-          end if
-          do ipp=1,nparapath
-             config_cells_0(ipp)= config_cells_0(ipch)
-             config_cells_1(ipp)= config_cells_1(ipch)
-             config_atom_0(ipp)=config_atom_0(ipch)
-             config_atom_1(ipp)=config_atom_1(ipch)
-             boxmcgcpath(ipp)=boxmcgcpath(ipch)
-          end do
-
-          W = WEff !avec le bon signe
-          !W = Work
-          Wprec = + W
-          Wprecedent = Wprec
-          if (lmegamaster) write(*,*) 'W0',W*erg2eV
-
-       end if! sur bigmaster
-
-       if (lmaster) then ! on est dans l'un des 2 masters
-
-          call boxmcgcpath(1)%master2slave(0,paramcgc%mpi_master)
-          boxmcgcpath(:)=boxmcgcpath(1)
-          rgcib=1;rgem=0
-          if(paramcgc%image==0) then !on est dans le master général
-             call atconf_1%send2proc(rgcib,paramcgc%mpi_master,'x')
-          else !on est dans le master de N+1
-             call atconf_1%recv(rgem,paramcgc%mpi_master,'x')
-          end if
-
-       end if
-
-
-       direction = 1 - idirectionmcgc !=0 si le premier pas était un retrait, =1 si le premier pas
-              else if (dmtype==151) then
-
-          if (lbigmaster) then
-             do ipp=1,nparapath
-                if (direction==0) then 
-                   config_cells_0(ipp)= config_cells_old
-                   config_atom_0(ipp)=config_atom_old_0
-                   boxmcgcpath(ipp)=box_old0
+                atconf_1=>config_atom_1(ipch)
+                boxmcgc_p=>boxmcgcpath(ipch)
+                if (idirectionmcgc == 0) then
+                   if (lmegamaster) then
+                      epotnp1min=pot_npp(ipch)
+                      fnamcout = fnam(1:lenfnam)//'.NP1min.cout'
+                      write(uwrt,*)'new epotnp1min ', epotnp1min*erg2ev
+                      call sauvegardeT(config_atom_1(ipch),config_cells_1(ipch),boxmcgcpath(ipch),5,fnamcout,latcomp=.true.)
+                   end if
+                   call calcul_proba_des ! on vient de choisir ipch qui est accepté. On calcule les proba pour : 1:choisir les atomes à désintégrer et mettre dans old_1 pour les calculs du biais
+                   call config_atom_1(ipch)%copy_config(config_atom_old_1, lrescl=.true.)
+                   box_old1=boxmcgcpath(ipch)
                 else
-                   config_cells_1(ipp)= config_cells_old
-                   config_atom_1(ipp)=config_atom_old_1
-                   boxmcgcpath(ipp)=box_old1
-                   !             config_atom_1(ipp)=config_atom_1(ipch)
+                   xp_np1(:)=atconf_1%xp(:,atconf_1%im)
+                   atconf_1%proba_ins= calcul_proba_ins (xp_np1)
+
+                   call config_atom_0(ipch)%copy_config(config_atom_old_0, lrescl=.true.)
+                   box_old0=boxmcgcpath(ipch)
                 end if
-             end do
-          end if
-       end if
+                do ipp=1,nparapath
+                   config_cells_0(ipp)= config_cells_0(ipch)
+                   config_cells_1(ipp)= config_cells_1(ipch)
+                   config_atom_0(ipp)=config_atom_0(ipch)
+                   config_atom_1(ipp)=config_atom_1(ipch)
+                   boxmcgcpath(ipp)=boxmcgcpath(ipch)
+                end do
 
-    end if !if sur lrestart**************************************************************************************
-!    if sur lrestart**************************************************************************************
-!       if sur lrestart**************************************************************************************
-!          if sur lrestart**************************************************************************************
-             
+                W = WEff !avec le bon signe
+                !W = Work
+                Wprec = + W
+                Wprecedent = Wprec
+                if (lmegamaster) write(*,*) 'W0',W*erg2eV
 
-    if (lmegamaster) then
-       block
-         logical :: exist
-         if (dmtype==15) then
-            inquire(file="analyse_file", exist=exist)
-            if (exist) then
-               open(UNIT= 752, FILE="analyse_file", status="old", position="append", action="write")
-            else
-               open(UNIT= 752, FILE="analyse_file", status="new", action="write")
-            end if
-            inquire(file="restart_file", exist=exist)
-            if (exist) then
-               open(UNIT= 85, FILE="restart_file", status="old", position="append", action="write")
-            else
-               open(UNIT= 85, FILE="restart_file", status="new", action="write")
-            end if
-            
-            
-            !      open(UNIT= 753, FILE="nrj_pot_systacc", STATUS = 'new')
-            if (nparapath .gt. 1) then
-               write(752,*) '#ACC/REF  direction  ipchemin  WeV(x nparapath)&
-                    & Wprec XPROB(x nparapath +1)'
-            else
-               write(752,*) '#ACC/REF  direction  WeV  Wprec  XPROB   XALEA'
-            end if! sur nparapath
-         else if (dmtype==151) then 
-            inquire(file="analyse_file.151", exist=exist)
-            if (exist) then
-               open(UNIT= 754, FILE="analyse_file", status="old", position="append", action="write")
-            else
-               open(UNIT= 754, FILE="analyse_file", status="new", action="write")
-            end if
-         end if
-       end block
-    end if!sur megamaster
+             end if! sur bigmaster
 
-    !########################################################################################################################
-    !                                             boucle sur lambda le long d'un chemin
-    !########################################################################################################################
+             if (lmaster) then ! on est dans l'un des 2 masters
 
-    DO i_path = 1, n_path ! boucle à faire pour tous les procs
-#ifdef PARA
-       call mpi_world%barrier
-#endif
-       Weff_npp(:)=0
-       pot_npp(:)=0
-       if (lwrtdbg) then
-          write(uwrtl,*)'i_path',i_path ; flush(uwrtl)
-       end if
-       if (lmegamaster)then
-          write(uwrt,*)
-          write(uwrt,*)'path ',i_path,' in direction', direction, ' to ',1-direction
-       end if
-
-       if ((lbigmaster).and.(dmtype==15)) then
-          do ipp=1,nparapath
-             config_atom_1(ipp)%vp(:,:)   = - config_atom_1(ipp)%vp(:,:) !à chaque retour dans la boucle, on change de direction
-             config_atom_0(ipp)%vp(:,:)   = - config_atom_0(ipp)%vp(:,:)
-             if (lprahman) then
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!hdotpath(ipp,:,:)=-hdotpath(ipp,:,:)
-             endif
-          end do
-          if (direction == 0) then
-             call config_atom_0(ipch)%copy_config(config_atom_new_0, lrescl=.true.)
-             box_new0=boxmcgcpath(ipch)
-             boxmcgcpath(:)=boxmcgcpath(ipch)
-          endif
-          if (direction == 1) then
-             call config_atom_1(ipch)%copy_config(config_atom_new_1, lrescl=.true.)
-             box_new1=boxmcgcpath(ipch)
-             boxmcgcpath(:)=boxmcgcpath(ipch)
-          endif
-
-       end if !if lbigmaster
-       do ipp=1,nparapath
-#ifdef PARA
-          if (lparapath) then
-             call boxmcgc_p%master2slave(0,paramcgc%mpi_master)
-          end if
-#endif
-          lcalc=.false.
-          if (lparapath) then
-             if (parapath%image+1==ipp) lcalc=.true.
-          else
-             lcalc=.true.
-          end if
-
-          if (lcalc) then
-
-             !             if (lbigmaster)write(uwrt,*)'parapath',rang,i_path,ipp
-             atconf_0=> config_atom_0(ipp)
-             cells_0=>config_cells_0(ipp)
-             atconf_1=>config_atom_1(ipp)
-             cells_1=>config_cells_1(ipp)
-             boxmcgc_p=>boxmcgcpath(ipp)
-
-             !choisir l'at a retirer ou ajouter + preparation des syst N et N+1 pour etre prets pour le langevin (cad decoupage cellules + calcul forces + melange des forces - se fait dans cette sous routine)
-             select case (ins_typ)
-             case(0,1,3,33,44,55,11)
-                if (lwrtdbg) then
-                   write(uwrtl,*)'ajoutretrait',direction ; flush(uwrtl)
+                call boxmcgcpath(1)%master2slave(0,paramcgc%mpi_master)
+                boxmcgcpath(:)=boxmcgcpath(1)
+                rgcib=1;rgem=0
+                if(paramcgc%image==0) then !on est dans le master général
+                   call atconf_1%send2proc(rgcib,paramcgc%mpi_master,'x')
+                else !on est dans le master de N+1
+                   call atconf_1%recv(rgem,paramcgc%mpi_master,'x')
                 end if
-                call ajout_retrait(direction,ipp)
-             case(2)
-                call type_switch(direction)
-             end select
-!             write(uwrt,*)'MCCDBG2 ', rang
-             ! pas de langevin
-             if (lprahman) then
-                call langevinLPR(direction, protocol = protocol_mcc)
-             else
-                call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work)
+
              end if
-             if (lwrtdbg) then
-                write(uwrtl,*)'postlangev' ; flush(uwrtl)
-             end if
-             ! if LPR call langevinPc
-             !if (lbigmaster) write(uwrt,'(A,I2,3G15.7)')'potist', direction,Weff*erg2ev,Qeff*erg2ev,work*erg2ev
-             if (direction == 0) then
-                Weff_npp(ipp)= +weff
-                pot_npp(ipp)= potist_1
-             else
-                Weff_npp(ipp)= -weff
-                pot_npp(ipp)= potist_1
-             end if !sur direction
+
+
+             direction = 1 - idirectionmcgc !=0 si le premier pas était un retrait, =1 si le premier pas
+          else if (dmtype==151) then
+
              if (lbigmaster) then
-                if (direction==0) then
-                   tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
-                else
-                   tempf=tempinstt(atconf_0,kindum,latcomp=.true.)
-                end if
-                pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.0
-                !                write(uwrt,*)'Weff eV Tempf PressF',ipp, weff_npp(ipp)*erg2eV,tempf,pressf*unitP
+                do ipp=1,nparapath
+                   if (direction==0) then 
+                      config_cells_0(ipp)= config_cells_old
+                      config_atom_0(ipp)=config_atom_old_0
+                      boxmcgcpath(ipp)=box_old0
+                   else
+                      config_cells_1(ipp)= config_cells_old
+                      config_atom_1(ipp)=config_atom_old_1
+                      boxmcgcpath(ipp)=box_old1
+                      !             config_atom_1(ipp)=config_atom_1(ipch)
+                   end if
+                end do
+             end if
+          end if
+
+       end if !if sur lrestart**************************************************************************************
+       !    if sur lrestart**************************************************************************************
+       !       if sur lrestart**************************************************************************************
+       !          if sur lrestart**************************************************************************************
+
+
+       if (lmegamaster) then
+          block
+            logical :: exist
+            if (dmtype==15) then
+               inquire(file="analyse_file", exist=exist)
+               if (exist) then
+                  open(UNIT= 752, FILE="analyse_file", status="old", position="append", action="write")
+               else
+                  open(UNIT= 752, FILE="analyse_file", status="new", action="write")
+               end if
+               inquire(file="restart_file", exist=exist)
+               if (exist) then
+                  open(UNIT= 85, FILE="restart_file", status="old", position="append", action="write")
+               else
+                  open(UNIT= 85, FILE="restart_file", status="new", action="write")
+               end if
+
+
+               !      open(UNIT= 753, FILE="nrj_pot_systacc", STATUS = 'new')
+               if (nparapath .gt. 1) then
+                  write(752,*) '#ACC/REF  direction  ipchemin  WeV(x nparapath)&
+                       & Wprec XPROB(x nparapath +1)'
+               else
+                  write(752,*) '#ACC/REF  direction  WeV  Wprec  XPROB   XALEA'
+               end if! sur nparapath
+            else if (dmtype==151) then 
+               inquire(file="analyse_file.151", exist=exist)
+               if (exist) then
+                  open(UNIT= 754, FILE="analyse_file", status="old", position="append", action="write")
+               else
+                  open(UNIT= 754, FILE="analyse_file", status="new", action="write")
+               end if
+            end if
+          end block
+       end if!sur megamaster
+
+       !########################################################################################################################
+       !                                             boucle sur lambda le long d'un chemin
+       !########################################################################################################################
+
+       DO i_path = 1, n_path ! boucle à faire pour tous les procs
+#ifdef PARA
+          call mpi_world%barrier
+#endif
+          Weff_npp(:)=0
+          pot_npp(:)=0
+          if (lwrtdbg) then
+             write(uwrtl,*)'i_path',i_path ; flush(uwrtl)
+          end if
+          if (lmegamaster)then
+             write(uwrt,*)
+             write(uwrt,*)'path ',i_path,' in direction', direction, ' to ',1-direction
+          end if
+
+          if ((lbigmaster).and.(dmtype==15)) then
+             do ipp=1,nparapath
+                config_atom_1(ipp)%vp(:,:)   = - config_atom_1(ipp)%vp(:,:) !à chaque retour dans la boucle, on change de direction
+                config_atom_0(ipp)%vp(:,:)   = - config_atom_0(ipp)%vp(:,:)
+                if (lprahman) then
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!hdotpath(ipp,:,:)=-hdotpath(ipp,:,:)
+                endif
+             end do
+             if (direction == 0) then
+                call config_atom_0(ipch)%copy_config(config_atom_new_0, lrescl=.true.)
+                box_new0=boxmcgcpath(ipch)
+                boxmcgcpath(:)=boxmcgcpath(ipch)
+             endif
+             if (direction == 1) then
+                call config_atom_1(ipch)%copy_config(config_atom_new_1, lrescl=.true.)
+                box_new1=boxmcgcpath(ipch)
+                boxmcgcpath(:)=boxmcgcpath(ipch)
+             endif
+
+          end if !if lbigmaster
+          do ipp=1,nparapath
+#ifdef PARA
+             if (lparapath) then
+                call boxmcgc_p%master2slave(0,paramcgc%mpi_master)
+             end if
+#endif
+             lcalc=.false.
+             if (lparapath) then
+                if (parapath%image+1==ipp) lcalc=.true.
+             else
+                lcalc=.true.
              end if
 
-          end if
+             if (lcalc) then
+
+                !             if (lbigmaster)write(uwrt,*)'parapath',rang,i_path,ipp
+                atconf_0=> config_atom_0(ipp)
+                cells_0=>config_cells_0(ipp)
+                atconf_1=>config_atom_1(ipp)
+                cells_1=>config_cells_1(ipp)
+                boxmcgc_p=>boxmcgcpath(ipp)
+
+                !choisir l'at a retirer ou ajouter + preparation des syst N et N+1 pour etre prets pour le langevin (cad decoupage cellules + calcul forces + melange des forces - se fait dans cette sous routine)
+                select case (ins_typ)
+                case(0,1,3,33,44,55,11)
+                   if (lwrtdbg) then
+                      write(uwrtl,*)'ajoutretrait',direction ; flush(uwrtl)
+                   end if
+                   call ajout_retrait(direction,ipp)
+                case(2)
+                   call type_switch(direction)
+                end select
+                !             write(uwrt,*)'MCCDBG2 ', rang
+                ! pas de langevin
+                if (lprahman) then
+                   call langevinLPR(direction, protocol = protocol_mcc)
+                else
+                   call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work)
+                end if
+                if (lwrtdbg) then
+                   write(uwrtl,*)'postlangev' ; flush(uwrtl)
+                end if
+                ! if LPR call langevinPc
+                !if (lbigmaster) write(uwrt,'(A,I2,3G15.7)')'potist', direction,Weff*erg2ev,Qeff*erg2ev,work*erg2ev
+                if (direction == 0) then
+                   Weff_npp(ipp)= +weff
+                   pot_npp(ipp)= potist_1
+                else
+                   Weff_npp(ipp)= -weff
+                   pot_npp(ipp)= potist_1
+                end if !sur direction
+                if (lbigmaster) then
+                   if (direction==0) then
+                      tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
+                   else
+                      tempf=tempinstt(atconf_0,kindum,latcomp=.true.)
+                   end if
+                   pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.0
+                   !                write(uwrt,*)'Weff eV Tempf PressF',ipp, weff_npp(ipp)*erg2eV,tempf,pressf*unitP
+                end if
+
+             end if
 !!$          call mpi_finalize(ierr)
 !!$          call arret_ndm
-       end do !boucle nparapath
-       select case(ins_typ)
-       case(1,3,33,44,11,55)
-          if (lbigmaster)then
-             call parapath%mpi_master%sum(rcpath)
-          end if
-       end select
-       if ((lbigmaster).and.(lparapath)) then
-          call parapath%mpi_master%sum(weff_npp)
-          call parapath%mpi_master%sum(pot_npp)
+          end do !boucle nparapath
+          select case(ins_typ)
+          case(1,3,33,44,11,55)
+             if (lbigmaster)then
+                call parapath%mpi_master%sum(rcpath)
+             end if
+          end select
+          if ((lbigmaster).and.(lparapath)) then
+             call parapath%mpi_master%sum(weff_npp)
+             call parapath%mpi_master%sum(pot_npp)
 
-       end if
-       select case(ins_typ)
-       case(1,3,33,44,11,55)
-          if (lmegamaster) then
-             do ipp=1,nparapath
-                write(uwrt,'(A,I2,I4,2F20.10)')'Weff eV dist ', direction,ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
-                if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
-             end do
           end if
-          rcpath=0
-       case default
-          if (lmegamaster) then
-             do ipp=1,nparapath
-                write(uwrt,'(A,I2,I4,F20.10)')'Weff eV',direction, ipp,weff_npp(ipp)*erg2eV
-                if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV
-             end do
-          end if
-       end select
-       n_gen = n_gen + 1
-       if (direction == 0) then
-          n_gen_0 = n_gen_0 + 1
-       else
-          n_gen_1 = n_gen_1 + 1
-       end if
-       if (dmtype==15) then
-!!!!!!!!!!!!!!!!!!!!!! TEST D'ACCEPTATION !!!!!!!!!!!!!!!!!!!
-          if (nparapath.gt.1) then 
-             call multiproposal(Weff_npp, pot_npp, Wprec, Wprecedent, ipch, direction, acceptation, test_acc, n_gen, &
-                  & lbiais, mu_moy, mu_wrmc, mu_NC, mu_SC, pot_cumul)
+          select case(ins_typ)
+          case(1,3,33,44,11,55)
+             if (lmegamaster) then
+                do ipp=1,nparapath
+                   write(uwrt,'(A,I2,I4,2F20.10)')'Weff eV dist ', direction,ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
+                   if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV,rcpath(ipp)
+                end do
+             end if
+             rcpath=0
+          case default
+             if (lmegamaster) then
+                do ipp=1,nparapath
+                   write(uwrt,'(A,I2,I4,F20.10)')'Weff eV',direction, ipp,weff_npp(ipp)*erg2eV
+                   if (dmtype==151) write(754,*)'Weff eV dist', ipp,weff_npp(ipp)*erg2eV
+                end do
+             end if
+          end select
+          n_gen = n_gen + 1
+          if (direction == 0) then
+             n_gen_0 = n_gen_0 + 1
           else
-             call monoproposal(Weff_npp, pot_npp, Wprec, Wprecedent, ipch, direction, acceptation, test_acc, n_gen, &
-                  & lbiais, mu_moy, mu_wrmc, mu_NC, mu_SC, pot_cumul)
+             n_gen_1 = n_gen_1 + 1
           end if
+          if (dmtype==15) then
+!!!!!!!!!!!!!!!!!!!!!! TEST D'ACCEPTATION !!!!!!!!!!!!!!!!!!!
+             if (nparapath.gt.1) then 
+                call multiproposal(Weff_npp, pot_npp, Wprec, Wprecedent, ipch, direction, acceptation, test_acc, n_gen, &
+                     & lbiais, mu_moy, mu_wrmc, mu_NC, mu_SC, pot_cumul)
+             else
+                call monoproposal(Weff_npp, pot_npp, Wprec, Wprecedent, ipch, direction, acceptation, test_acc, n_gen, &
+                     & lbiais, mu_moy, mu_wrmc, mu_NC, mu_SC, pot_cumul)
+             end if
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!      
 
-          if (acceptation == 1) then
-             n_accepted = n_accepted + 1
-             !choupi
-             if (direction == 0) then
-                n_accepted_0 = n_accepted_0 + 1
-             else 
-                n_accepted_1 = n_accepted_1 + 1
-             end if
-          end if
-
-          Wprecedent = Wprec
-          iteration = iteration + 1
-
-          if (direction == 0) then
-             direction = 1
-          else
-             direction = 0
-          end if
-
-          acceptance_rate   = (real(n_accepted)/real(n_gen))*1.0d2
-          acceptance_rate_0 = (real(n_accepted_0)/real(n_gen_0))*1.0d2
-          acceptance_rate_1 = (real(n_accepted_1)/real(n_gen_1))*1.0d2
-       else if (dmtype==151) then
-          if (lbigmaster) then 
-             do ipp=1,nparapath
-                if (direction==0) then 
-                   config_cells_0(ipp)= config_cells_old
-                   config_atom_0(ipp)=config_atom_old_0
-                   boxmcgcpath(ipp)=box_old0
-                else
-                   config_cells_1(ipp)= config_cells_old
-                   config_atom_1(ipp)=config_atom_old_1
-                   boxmcgcpath(ipp)=box_old1
-                   !             config_atom_1(ipp)=config_atom_1(ipch)
+             if (acceptation == 1) then
+                n_accepted = n_accepted + 1
+                !choupi
+                if (direction == 0) then
+                   n_accepted_0 = n_accepted_0 + 1
+                else 
+                   n_accepted_1 = n_accepted_1 + 1
                 end if
-             end do
+             end if
+
+             Wprecedent = Wprec
+             iteration = iteration + 1
+
+             if (direction == 0) then
+                direction = 1
+             else
+                direction = 0
+             end if
+
+             acceptance_rate   = (real(n_accepted)/real(n_gen))*1.0d2
+             acceptance_rate_0 = (real(n_accepted_0)/real(n_gen_0))*1.0d2
+             acceptance_rate_1 = (real(n_accepted_1)/real(n_gen_1))*1.0d2
+          else if (dmtype==151) then
+             if (lbigmaster) then 
+                do ipp=1,nparapath
+                   if (direction==0) then 
+                      config_cells_0(ipp)= config_cells_old
+                      config_atom_0(ipp)=config_atom_old_0
+                      boxmcgcpath(ipp)=box_old0
+                   else
+                      config_cells_1(ipp)= config_cells_old
+                      config_atom_1(ipp)=config_atom_old_1
+                      boxmcgcpath(ipp)=box_old1
+                      !             config_atom_1(ipp)=config_atom_1(ipch)
+                   end if
+                end do
+             end if
+
           end if
+       END DO !end do sur la boucle des chemins
 
-       end if
-    END DO !end do sur la boucle des chemins
-
-    ! write(uwrt,*)'BARRIERE FINALE ',rang
+       ! write(uwrt,*)'BARRIERE FINALE ',rang
 #ifdef PARA
-    call MPI_BARRIER(parapath%mpi_orig%comm,ierr)
+       call MPI_BARRIER(parapath%mpi_orig%comm,ierr)
 #endif
 
-    if (lmegamaster) then
-       write(*,*) ' taux d acceptation final   : ', acceptance_rate,  ' %'
-       write(*,*) ' taux d acceptation alpha 0 : ', acceptance_rate_0,' %'
-       write(*,*) ' taux d acceptation alpha 1 : ', acceptance_rate_1,' %'
-       write(*,'(A10, G15.7,A10, G15.7, A10, G15.7, A10, G15.7)') &
-            &'mu_moy',mu_moy ,'mu_wrmc', mu_wrmc, 'mu_NC', mu_NC, 'mu_SC', mu_SC
-       close(752)
-       close(85)
-       !      close(753)
-    end if
-    !stop
+       if (lmegamaster) then
+          write(*,*) ' taux d acceptation final   : ', acceptance_rate,  ' %'
+          write(*,*) ' taux d acceptation alpha 0 : ', acceptance_rate_0,' %'
+          write(*,*) ' taux d acceptation alpha 1 : ', acceptance_rate_1,' %'
+          write(*,'(A10, G15.7,A10, G15.7, A10, G15.7, A10, G15.7)') &
+               &'mu_moy',mu_moy ,'mu_wrmc', mu_wrmc, 'mu_NC', mu_NC, 'mu_SC', mu_SC
+          close(752)
+          close(85)
+          !      close(753)
+       end if
+       !stop
        if ((rang==0).and.(lspring)) then
           write(uwrt,*)'***SPRING CALCULATION***'
           write(uwrt,*)'Free energy of the spring to ADD to the calculated chamical potential at the very end (in eV)'
@@ -941,8 +941,8 @@ contains
 
 
 
-    
-  
+
+
   subroutine monoproposal(travail_npp, nrjpot_npp, Wprece, Wpreced, ipchemin, dir, accepta, premier_accept, &
        &ngen, lbiais, pot_moy, pot_wrmc, pot_NC, pot_SC,tab_cumul)
 
@@ -1257,7 +1257,7 @@ contains
           ipchemin = 1 ! là où on recopie la configuration precedente, par defaut on ecrase le chemin 1
           call parapath%mpi_master%bcast(0,ipchemin) !on envoie le nouveau ipchemin a tous les procs, là où chemin prec va etre mis
           if (dir == 0) then
-              
+
              call config_atom_old_1%copy_config(config_atom_1(ipchemin), lrescl=.true.)
              boxmcgcpath(ipchemin)=box_old1
              call caltabtC(config_cells_1(ipchemin),config_atom_1(ipchemin),&
@@ -1617,7 +1617,7 @@ contains
                    do jjj=1,cells_1%nato(icelj)
                       if (cells_1%atincel(jjj,icelj)==i2) cells_1%atincel(jjj,icelj)=i1
                    end do
-                   
+
                    exit
                 end if
              end do
@@ -1630,7 +1630,7 @@ contains
              rcpath(ipp)=sqrt(postest(1)**2+postest(2)**2+postest(3)**2)*1d8
           case(3,33)
              rcpath(ipp)=abs(atconf_1%xp(izlins,atconf_1%im)-zlcenter(izlins)*boxmcgc_p%at(izlins,izlins))*1d8
-             
+
           end select
           call calcul_proba_des ! sans doute inutile
           !          do i=1,nbatplus
@@ -1657,7 +1657,7 @@ contains
        end if
        call calfoMCGC(iloc,lchange,ldistrib)      
 
-       
+
     end if
 
 
@@ -1673,7 +1673,7 @@ contains
 
     select case (ins_typ)
     case(1)
-       
+
        poscenter(:,1)=bublcenter(:)
        call cryst_to_cart(1,poscenter,boxmcgc_p%at,1) !at vecteur de base de la boite en cm, defini dans gen_com_m
        postest(:)=-1*(poscenter(:,1)-xpt(:))
@@ -1683,7 +1683,7 @@ contains
        distzl=abs(ZLcenter(izlins)-dot_product(xpt,boxmcgc_p%as(:,izlins))&
             &/norm2(boxmcgc_p%as(:,izlins)))*norm2(boxmcgc_p%as(:,izlins))
        pinser=1/(1+exp(fdfactmcgc*(distzl-R0mcgc)))
-       
+
     case default
        pinser=1
     end select
@@ -2258,9 +2258,9 @@ contains
        U_l_n = (1.d0-lambda_mc)*potist_0 + lambda_mc*potist_1
 
        H_l_ini = Ek_n + U_l_n
-!       write(uwrt,*)'L0 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev,U_l_n*erg2ev
+       !       write(uwrt,*)'L0 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev,U_l_n*erg2ev
        H_l_n   = H_l_ini
-!       write(uwrt,*)'H_l_n ',H_l_n*erg2ev
+       !       write(uwrt,*)'H_l_n ',H_l_n*erg2ev
        !write(15,*)
        !       write(15,'(A15, G25.16E3,A15, G25.16E3,A15, G25.16E3,A15, G25.16E3)') &
        !            &'lambda_mc ' ,lambda_mc,'Ek_n' , Ek_n, 'U_l_n', U_l_n, 'H_l_ini', H_l_ini
@@ -2302,7 +2302,7 @@ contains
           Ek_n_plus1 = 0.0  
           Ek_n_1s4 = 0.0
           Ek_n_3s4 = 0.0
-!                    write(uwrt,*) 'lambda_mc ' ,lambda_mc,rang
+          !                    write(uwrt,*) 'lambda_mc ' ,lambda_mc,rang
           ! faire le pas de langevin (velocity verlet) pour determiner les nouvelles forces et positions
 
           ! step 1 First half-step velocities update, v(t) -> v(t+dt/2)
@@ -2357,18 +2357,18 @@ contains
           write(uwrtl,*)'precalfLG' ; flush(uwrtl)
        end if
        call calfoMCGC(iloc,lchange,ldistrib)
-!       if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev
-!       write(uwrt,*)'MCCDBG4 ', rang
+       !       if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev
+       !       write(uwrt,*)'MCCDBG4 ', rang
        if (lbigmaster) then
-!          write(uwrt,*)'MCCDBG401 ', rang
+          !          write(uwrt,*)'MCCDBG401 ', rang
           call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
- !         write(uwrt,*)'lambda',lambda_mc
+          !         write(uwrt,*)'lambda',lambda_mc
           U_l_n = (1.0-lambda_mc)*potist_0 + lambda_mc*potist_1
-!          if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev ,u_l_n*erg2ev        
+          !          if (rang==0)write(uwrt,*)'L1 ',lambda_mc,potist_0*erg2ev,potist_1*erg2ev ,u_l_n*erg2ev        
           !write(*,*) potist_0, potist_1
           !affichage temperature
           iteration = iteration +1
-!          write(uwrt,*)'MCCDBG41 ', rang
+          !          write(uwrt,*)'MCCDBG41 ', rang
           call noise(Gl,atconf_1%im)
           DO i=1, atconf_1%im
              do ic=1,3
@@ -2395,41 +2395,41 @@ contains
              write(uwrtl,*)'precaltabt2' ; flush(uwrtl)
           end if
           call caltabtC(cells_0,atconf_0,lperiod,boxmcgc_p,lchktrav=.false.)
-!          write(uwrt,*)'MCCDBG43 ', rang
+          !          write(uwrt,*)'MCCDBG43 ', rang
           call calctemp (tempN,kineN,atconf_0,cells_0,latcomp=.true.)
           call calctemp (tempNP1,kineNP1,atconf_1,cells_1,latcomp=.true.)
        end if !master general
 
        if (lbigmaster) then !master general
-!          write(uwrt,*)'MCCDBG44 ', rang
+          !          write(uwrt,*)'MCCDBG44 ', rang
           !calcul des energies et travail et chaleur efficaces
           U_l_n_m1 = U_l_n
           H_l_n_m1 = H_l_n
           H_l_n    = Ek_n_plus1  + U_l_n
           dWork = H_l_n - H_l_n_m1
-!          write(uwrt,*)'U_l_n ',U_l_n*erg2ev,Ek_n_plus1*erg2ev
-!          write(uwrt,*)'H_l_n ',H_l_n*erg2ev,H_l_n_m1*erg2ev,H_l_n*erg2ev - H_l_n_m1*erg2ev
+          !          write(uwrt,*)'U_l_n ',U_l_n*erg2ev,Ek_n_plus1*erg2ev
+          !          write(uwrt,*)'H_l_n ',H_l_n*erg2ev,H_l_n_m1*erg2ev,H_l_n*erg2ev - H_l_n_m1*erg2ev
 
           !write(uwrt,*)'compHLN',Ek_n_plus1*erg2ev ,U_l_n*erg2ev
           dQEff  = (Ek_n_1s4-Ek_n) + (Ek_n_plus1-Ek_n_3s4)
-!          write(uwrt,*)'-dqeff',-dqeff*erg2ev          
+          !          write(uwrt,*)'-dqeff',-dqeff*erg2ev          
           !write(uwrt,*)'compqeff', ((Ek_n_1s4-Ek_n) + (Ek_n_plus1-Ek_n_3s4))*erg2ev
           QEff   = QEff + dQEff
           dWEff  = H_l_n - H_l_n_m1 - dQEff
           WEff   = WEff + dWEff
           work=work+dwork
-!          write(uwrt,*)'dweff dwork',dweff*erg2ev,dwork*erg2ev
-     !     if (rang==0)  write(uwrt,'(A,I6, 5G15.7)')'WEFF dW dH dQ',ip,lambda_mc,Weff*erg2ev, dweff*erg2ev,dqeff*erg2ev,dwork*erg2ev
-!          if (protocol == 'MCP') then
-             !write(15,'(6A15)') '#lambda_mc ', 'Ek_n_plus1', 'U_l_n',&
-             !         &'H_l_n', 'WEff',  'dWEff'
-             !             write(uwrt,'(9G25.16E3)') lambda_mc, Ek_n_plus1*erg2ev,&
-             !                       & U_l_n*erg2ev, H_l_n*erg2ev, WEff*erg2ev, work*erg2ev, dWEff*erg2ev,dWORK*erg2eV, dQeff*erg2ev
-             !write(*,*) 'lambda_mc ' ,lambda_mc, 'Ek_n_plus1', Ek_n_plus1, 'U_l_n',&
-             !            & U_l_n, 'H_l_n', H_l_n, 'Work', Work, 'dWork', dWork
-!          end if
+          !          write(uwrt,*)'dweff dwork',dweff*erg2ev,dwork*erg2ev
+          !     if (rang==0)  write(uwrt,'(A,I6, 5G15.7)')'WEFF dW dH dQ',ip,lambda_mc,Weff*erg2ev, dweff*erg2ev,dqeff*erg2ev,dwork*erg2ev
+          !          if (protocol == 'MCP') then
+          !write(15,'(6A15)') '#lambda_mc ', 'Ek_n_plus1', 'U_l_n',&
+          !         &'H_l_n', 'WEff',  'dWEff'
+          !             write(uwrt,'(9G25.16E3)') lambda_mc, Ek_n_plus1*erg2ev,&
+          !                       & U_l_n*erg2ev, H_l_n*erg2ev, WEff*erg2ev, work*erg2ev, dWEff*erg2ev,dWORK*erg2eV, dQeff*erg2ev
+          !write(*,*) 'lambda_mc ' ,lambda_mc, 'Ek_n_plus1', Ek_n_plus1, 'U_l_n',&
+          !            & U_l_n, 'H_l_n', H_l_n, 'Work', Work, 'dWork', dWork
+          !          end if
        end if
-!       write(uwrt,*)'MCCDBG5 ', rang
+       !       write(uwrt,*)'MCCDBG5 ', rang
     END DO
 
 
@@ -2449,7 +2449,7 @@ contains
     !dans le cas d'un ajout ou d'un retrait, lambda varie de 0 à 1 ou l'inverse
     select case (protocol_name)
     case("MCP")
-!    if (protocol_name == "MCP") then
+       !    if (protocol_name == "MCP") then
        lambda_mc = abs(dble(dir)-(dble(nstep)/dble(pas_lambda_mc)))
        !lambda_mc = (abs(dble(dir)-(dble(nstep)/dble(pas_lambda_mc))))**alpha
        !dans le cas d'un équilibrage, on laisse lambda constant à 0
@@ -2465,7 +2465,7 @@ contains
        if (rang==0) write(uwrt,*)"ERROR in protoccol_mcc variable : choose 'MCP' (case sensitive) or 'cos'"
        call arret_ndm(.true.)
     end select
-!    if (rang==0) write(uwrt,*)'LAMBDA',nstep, lambda_mc
+    !    if (rang==0) write(uwrt,*)'LAMBDA',nstep, lambda_mc
   end subroutine lambda
 
 
@@ -2546,13 +2546,13 @@ contains
     logical ::lc2d
 
 
-     character*80::namef
+    character*80::namef
 
- 
+
     logical::lwrite
     real(double)::pins
     !definir le systeme a N+1 en tirant une position aleatoire pour le N+1eme atome
-!    write(uwrt,*)'ins_typ,dmtype ',ins_typ,dmtype 
+    !    write(uwrt,*)'ins_typ,dmtype ',ins_typ,dmtype 
     allocate (cart_vec_1(3,nbatplus))
     if ((ins_typ==2).or.(dmtype==152)) then
        if (lbigmaster) then
@@ -2562,7 +2562,10 @@ contains
           if (ins_typ==2) then
              call type_switch(idirectionmcgc)
           else if (dmtype==152) then
-             if ((lusesites).and.(lbigmaster))call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)          
+             if ((lusesites).and.(lbigmaster))then
+                write(uwrt,*)rang,'FandC init152'
+                call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)
+             end if
              call  type_switch2
           end if
           call cells_1%init(boxmcgc_P,cells_0%nox(1),cells_0%nox(2),cells_0%nox(3), cells_0%natperc)
@@ -2656,14 +2659,14 @@ contains
                 write(extension,'(i4.4)') ipp
                 namef='confN.'//extension//'.lmp'
                 call config2data (atconf_0%imm,atconf_0%im,&
-               atconf_0%xp,atconf_0%ityp,boxmcgc_p%at,ntyp,lwrite,filename=namef) ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
+                     atconf_0%xp,atconf_0%ityp,boxmcgc_p%at,ntyp,lwrite,filename=namef) ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
 
                 !              call init_lammps('in.lammps.N')
              else !procs N+1
                 write(extension,'(i4.4)') ipp
                 namef='confNP1.'//extension//'.lmp'
                 call config2data (atconf_1%imm,atconf_1%im,&
-               atconf_1%xp,atconf_1%ityp,boxmcgc_p%at,ntyp,lwrite,filename=namef) ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
+                     atconf_1%xp,atconf_1%ityp,boxmcgc_p%at,ntyp,lwrite,filename=namef) ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
 
              end if
              !          end if
@@ -2671,18 +2674,18 @@ contains
              !           write(uwrt,*)'COUCOU',rang
              if(paramcgc%image==0) then !procs N
                 call config2data (atconf_0%imm,atconf_0%im,&
-               atconf_0%xp,atconf_0%ityp,boxmcgc_p%at,ntyp,lwrite,filename='confN.lmp') ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
+                     atconf_0%xp,atconf_0%ityp,boxmcgc_p%at,ntyp,lwrite,filename='confN.lmp') ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
 
              else !procs N+1
                 call config2data (atconf_1%imm,atconf_1%im,&
-               atconf_1%xp,atconf_1%ityp,boxmcgc_p%at,ntyp,lwrite,filename='confNP1.lmp') ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
+                     atconf_1%xp,atconf_1%ityp,boxmcgc_p%at,ntyp,lwrite,filename='confNP1.lmp') ! PARAPATH CHANGER LE NOM AVEC INDICE DE LA BOITE
 
              end if
           end if
 
 
 
-          
+
 
 
 #ifdef PARA
@@ -2743,7 +2746,7 @@ contains
 
 
     !definir le systeme a N+1 en tirant une position aleatoire pour le N+1eme atome
-!    write(uwrt,*)'ins_typ,dmtype ',ins_typ,dmtype 
+    !    write(uwrt,*)'ins_typ,dmtype ',ins_typ,dmtype 
 
 
     allocate (cart_vec_1(3,nbatplus))
@@ -2770,8 +2773,8 @@ contains
 
     end if
 #endif
-       iloc=1;lchange=.false.;ldistrib=.true.
-       call calfoMCGC(iloc,lchange,ldistrib)      
+    iloc=1;lchange=.false.;ldistrib=.true.
+    call calfoMCGC(iloc,lchange,ldistrib)      
 
 
   end subroutine newC1_152
@@ -2826,7 +2829,7 @@ contains
                 do jjj=1,cells_1%nato(icelj)
                    if (cells_1%atincel(jjj,icelj)==i2) cells_1%atincel(jjj,icelj)=i1
                 end do
-                
+
                 exit
              end if
           end do
@@ -3025,7 +3028,7 @@ contains
 
        if (ins_typ.ne.2) then
           !Egalisation des forces pour les deux systemes
-          
+
           do i=1,nbatplus
              iplus=atconf_0%im+i
              if (lspring) then
@@ -3033,10 +3036,10 @@ contains
              else
                 forcebias(:)=0 ; potisbias=0.
              end if
-!             write(666,*)'pot',potist_0*erg2ev/atconf_n%im,potisbias*erg2ev
-!             write(666,*)'force',norm2(atconf_1%fp(:,iplus))*erg2ev*1d-8,norm2(forcebias)*erg2ev*1d-8
-!             write(uwrt,*)'pot',potist_0*erg2ev/atconf_n%im,potisbias*erg2ev
-!             write(uwrt,*)'force',norm2(atconf_1%fp(:,iplus))*erg2ev*1d-8,norm2(forcebias)*erg2ev*1d-8
+             !             write(666,*)'pot',potist_0*erg2ev/atconf_n%im,potisbias*erg2ev
+             !             write(666,*)'force',norm2(atconf_1%fp(:,iplus))*erg2ev*1d-8,norm2(forcebias)*erg2ev*1d-8
+             !             write(uwrt,*)'pot',potist_0*erg2ev/atconf_n%im,potisbias*erg2ev
+             !             write(uwrt,*)'force',norm2(atconf_1%fp(:,iplus))*erg2ev*1d-8,norm2(forcebias)*erg2ev*1d-8
              atconf_1%fp(:,iplus) =(1-lambda_mc)*forcebias(:)+ lambda_mc*atconf_1%fp(:,iplus)
              potist_0=potist_0+potisbias
           end do
@@ -3044,13 +3047,13 @@ contains
        DO i=1,atconf_0%im
           atconf_1%fp(:,i) = (1-lambda_mc)*atconf_0%fp(:,i) + lambda_mc*atconf_1%fp(:,i)
        END DO
-       
+
        DO i=1,atconf_0%im
           atconf_0%fp(:,i) = atconf_1%fp(:,i)
        END DO
-       
+
        sig(:,:)=(1-lambda_mc)*sig_0(:,:) + lambda_mc*sig_1(:,:)
-       
+
     end if!end master general
     !write(uwrt,*)'outcfmc',rang,ncalls
   end subroutine calfoMCGC
@@ -3203,13 +3206,13 @@ contains
     call cryst_to_cart(1,poscenter,boxmcgc_p%at,1) !at vecteur de base de la boite en cm, defini dans gen_com_m
     postest(:)=poscenter(:,1)+xins(:)
 
-      do i=1,atconf_0%im
-         call distat(postest(:),atconf_0%xp(:,i),boxmcgc_p,dist)
-         if (dist.le.distminat) then
-!            if (rang==0) write(uwrt,*)'iex TOO close',dist,distminat
-            goto 22
-         end if
-      end do
+    do i=1,atconf_0%im
+       call distat(postest(:),atconf_0%xp(:,i),boxmcgc_p,dist)
+       if (dist.le.distminat) then
+          !            if (rang==0) write(uwrt,*)'iex TOO close',dist,distminat
+          goto 22
+       end if
+    end do
     vec(:,1)=postest(:)
 !!$    select case (ins-typ)
 !!$    case(1)
@@ -3236,7 +3239,7 @@ contains
     !choose vecteur
     itry=0
 22  continue
-!       write(uwrt,*)'ITRY',itry
+    !       write(uwrt,*)'ITRY',itry
     itry=itry+1
     if (itry.gt.1000) then
 
@@ -3248,7 +3251,7 @@ contains
     call random_number(zx(3))
     !    write(uwrt,*)'atom_supp_sph', rang,zf,zt,zr
     zt=zx(iZLins)
-    
+
     somP=0.
     somPm1=0
     loopi:do i=1,nrins
@@ -3258,15 +3261,15 @@ contains
        if (zt.le.somP) then
           iex=i-1
           dex= -boxmcgc_p%zls2(izlins)+(float(i)/nrins)*boxmcgc_p%zl(izlins)
-  !     write(uwrt,*)i,probaR(i),somP,zt
- !         write(uwrt,*)'DEX',dex
+          !     write(uwrt,*)i,probaR(i),somP,zt
+          !         write(uwrt,*)'DEX',dex
           pins=probaR(i)
           exit loopi
        end if
     end do loopi
 
 
-!    write(uwrt,*)'IEX',iex,dex,zt,r0mcgc
+    !    write(uwrt,*)'IEX',iex,dex,zt,r0mcgc
     frac=zlcenter(izlins)+dex/norm2(boxmcgc_p%as(:,izlins))
     poscenter=0
     do i=1,3
@@ -3276,23 +3279,23 @@ contains
           poscenter(:,1)=poscenter(:,1)+frac*boxmcgc_p%at(:,i)
        end if
     end do
-!    call cryst_to_cart(1,poscenter,boxmcgc_p%at,1) !at vecteur de base de la boite en cm, defini dans gen_com_m
+    !    call cryst_to_cart(1,poscenter,boxmcgc_p%at,1) !at vecteur de base de la boite en cm, defini dans gen_com_m
     postest(:)=poscenter(:,1)
-!    write(uwrt,*)'postest',poscenter(:,1)
+    !    write(uwrt,*)'postest',poscenter(:,1)
     do i=1,atconf_0%im
        call distat(postest(:),atconf_0%xp(:,i),boxmcgc_p,dist)
-!       write(uwrt,*)'DIST',i,dist
+       !       write(uwrt,*)'DIST',i,dist
        if (dist.le.distminat) then
-!          write(uwrt,*)'iex TOO close',dist
+          !          write(uwrt,*)'iex TOO close',dist
           goto 22
        end if
     end do
     vec(:,1)=postest(:)
-!
+    !
     !    if (rang==0)then
     !       if (itry.gt.1) write(uwrt,*)'image',parapath%image,'NTRY',itry
     !    end if
-        write(uwrt,'(A,I3,A,3G15.7,A,G15.7)')'atom_supp_slice', rang,' pos=',vec(:,1),' distance= ',dex*1d8
+    write(uwrt,'(A,I3,A,3G15.7,A,G15.7)')'atom_supp_slice', rang,' pos=',vec(:,1),' distance= ',dex*1d8
     rd=abs(dex*1d8)
     return
   end subroutine atom_supp_sl
@@ -3306,7 +3309,7 @@ contains
     integer::itry,i,iex,ic,iloop
     !choose vecteur
     itry=0
-222  continue
+222 continue
     itry=itry+1
     if (itry.gt.10000) then
        write(uwrt,*)'ITRY 10000'
@@ -3325,7 +3328,7 @@ contains
     loopi:do i=1,nrins
        somPm1=somP
        somP=somP+probaR(i)
-!       write(uwrt,*)i,probaR(i),somP,zt
+       !       write(uwrt,*)i,probaR(i),somP,zt
        if (zx(1).le.somP) then
           iex=i-1
           dex= (float(iex)+(zx(1)-somPm1)/probaR(i))*0.5*zlmin/nrins
@@ -3345,9 +3348,9 @@ contains
           end if
        end if
     end do
-    
+
     postest(:)=poscenter(:,1)
-!    write(uwrt,*)'postest',poscenter(:,1)
+    !    write(uwrt,*)'postest',poscenter(:,1)
     do i=1,atconf_0%im
        call distat(postest(:),atconf_0%xp(:,i),boxmcgc_p,dist)
        if (dist.le.distminat) then
@@ -3378,7 +3381,7 @@ contains
     case(1)
        do i=0,nrins
           r=float(i)*zlmin/(2*nrins)
-          
+
           probaR(i)=r*r/(1+exp(fdfactmcgc*(r-R0mcgc)))
           if (rang==0)                 write(136,*)i,r,probaR(i)
           !       write(uwrt,*)i,r,fdfactmcgc,r-R0mcgc,probaR(i),probaR(i)/(r*r)
@@ -3389,7 +3392,7 @@ contains
     case(55)
        do i=0,nrins
           r=float(i)*zlmin/(2*nrins)
-          
+
           probaR(i)=4*pi*r*r*form55(fdfactmcgc,r,R0mcgc)! form55=1/(1+exp(fdfactmcgc*(r-R0mcgc)))
           if (rang==0)                 write(136,*)i,r,probaR(i)
           !       write(uwrt,*)i,r,fdfactmcgc,r-R0mcgc,probaR(i),probaR(i)/(r*r)
@@ -3400,16 +3403,16 @@ contains
 
     case(11)
 
-   !    somP=0.
+       !    somP=0.
        do i=0,nrins
           r=float(i)*zlmin/(2*nrins)
-          
+
           probaR(i)=r*r*exp(-0.5*beta*k_spring*(r**2))
           if (rang==0) write(136,*)i,r,probaR(i)
           somP=somP+probaR(i)    
        end do
-  !     probaR(:)=probaR(:)/somP
-    
+       !     probaR(:)=probaR(:)/somP
+
     case(3)
        do i=1,nrins
           dist=abs(-boxmcgc_p%zls2(izlins)+(float(i)/nrins)*boxmcgc_p%zl(izlins))
@@ -3422,26 +3425,26 @@ contains
        do i=1,nrins
           dist=abs(-boxmcgc_p%zls2(izlins)+(float(i)/nrins)*boxmcgc_p%zl(izlins))
           probaR(i)=exp(-0.5*beta*k_spring*(dist**2))
-!          if (rang==0)write(uwrt,*)i,dist,-0.5*beta*k_spring*(dist**2),probaR(i)
+          !          if (rang==0)write(uwrt,*)i,dist,-0.5*beta*k_spring*(dist**2),probaR(i)
           somP=somP+probaR(i)    
           if (rang==0)                 write(136,*)i,dist,probaR(i)
        end do
-      
+
     case(44)
        do i=1,nrins
           dist=i*0.5*zlmin/nrins
           probaR(i)=dist*exp(-0.5*beta*k_spring*(dist**2))
           somP=somP+probaR(i)   
           if (rang==0)                 write(136,*)i,dist,probaR(i)
- 
+
        end do
 
     end select
 
 
     probaR(:)=probaR(:)/somP    
-    
-       
+
+
     !    call arret_0dm    
   end subroutine init_instyp
 
@@ -3532,7 +3535,7 @@ contains
        !       lambda_mc = 0
 
        if (lbigmaster) then ! Master général
-       call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
+          call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
           Ek_n = 0.0
           Ek_n_plus1 = 0.0  
           Ek_n_1s4 = 0.0
@@ -3628,7 +3631,7 @@ contains
        call calfoMCGC(iloc,lchange,ldistrib)
 
        if (lbigmaster) then
-       call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
+          call sigkinetotMC(atconf_0,atconf_1,boxmcgc_p,lambda_mc,sig,sigkine,sigtot)
           tempx= tempinstT(atconf_0)
           boxmcgc_p%Kcell = 0.5d0*boxmcgc_p%wbox*Sum( boxmcgc_p%hDot(1:3,1:3)**2 )
           Tempcell=boxmcgc_p%Kcell*2./(sum(ihbox0)*bk)
@@ -3760,21 +3763,21 @@ contains
     posred(:,1)=pos(:)
     normout(:)=0
     call cryst_to_cart(1,posred,boxmcgc_p%bg,-1) 
-!    write(uwrt,*)'POS', pos
-!    write(uwrt,*)'POSres', posred
-    
+    !    write(uwrt,*)'POS', pos
+    !    write(uwrt,*)'POSres', posred
+
     select case (ins_typ)
     case(11,55)
        poscenter(:,1)=bublcenter(:)
        call cryst_to_cart(1,poscenter,boxmcgc_p%at,1) !at vecteur de base de la boite en cm, defini dans gen_com_m
        postest(:)=pos(:)-poscenter(:,1)
-!       write(uwrt,*)'POSTEST',postest
+       !       write(uwrt,*)'POSTEST',postest
        dist=sqrt(postest(1)**2+postest(2)**2+postest(3)**2)
        normout(:)=postest(:)/dist
     case(33)
-       
+
        dist=abs(boxmcgc_p%at(izlins,izlins)*(posred(izlins,1)-zlcenter(izlins)))
-!       write(uwrt,*)'decd ',boxmcgc_p%at(izlins,izlins),posred(izlins,1),zlcenter(izlins)
+       !       write(uwrt,*)'decd ',boxmcgc_p%at(izlins,izlins),posred(izlins,1),zlcenter(izlins)
        normout(izlins)=sign(1d0,posred(izlins,1)-zlcenter(izlins))
     case(44)
        dist=0
@@ -3798,16 +3801,16 @@ contains
     if (ins_typ.ne.55) then 
        potisb=0.5*k_spring*dist**2
        forceb(:)=-1*k_spring*dist*normout(:)
-!       write(uwrt,'(A,5G17.5)')'DIST',dist,potisb*erg2ev,forceb
+       !       write(uwrt,'(A,5G17.5)')'DIST',dist,potisb*erg2ev,forceb
     else
        potisb=(1/beta)*log(1+exp(fdfactmcgc*dist))
        forceb(:)=-1*normout(:)*(fdfactmcgc*exp(fdfactmcgc*dist))/((1+exp(fdfactmcgc*dist))*beta)
 
     end if
   end subroutine calcforcespring
-  
+
   function form55(fd,r,r0) result(pu)
-      USE T_kind_param_m, ONLY:  double
+    USE T_kind_param_m, ONLY:  double
     real(double),intent(in)::fd,r,r0
     real(double)::pu
     pu=1/(1+exp(fd*(r-R0)))
@@ -3849,7 +3852,7 @@ contains
     beta = 1.0/(bk*Text)
 
 
-    
+
     call config_atom_0(1)%copy_config(config_atom_old_0, lrescl=.true.)
 
 
@@ -3859,24 +3862,24 @@ contains
     n_accepted=0
     if (nparapath==1) then ! une seule tentative de  changement de type ==> boucle simple
        direction = 0 ! direction = 0 on ajoute un atome, = 1 on retire un atome
-       
+
        call lambda(direction, nstep = 0, protocol_name = protocol_mcc) !initialisation du lambda a 0 pour le premier melange des forces
 
 #ifdef PARA
-          call mpi_world%barrier
+       call mpi_world%barrier
 #endif
-          direction=0
-          ipp=1
-          atconf_0=> config_atom_0(ipp)
-          cells_0=>config_cells_0(ipp)
-          atconf_1=>config_atom_1(ipp)
-          cells_1=>config_cells_1(ipp)
-          boxmcgc_p=>boxmcgcpath(ipp)
-          
-          config_atom_old_0=atconf_0
-          box_old0=boxmcgc_p
-          config_cells_old=cells_0
-          iloc=1;lchange=.false.;ldistrib=.true.
+       direction=0
+       ipp=1
+       atconf_0=> config_atom_0(ipp)
+       cells_0=>config_cells_0(ipp)
+       atconf_1=>config_atom_1(ipp)
+       cells_1=>config_cells_1(ipp)
+       boxmcgc_p=>boxmcgcpath(ipp)
+
+       config_atom_old_0=atconf_0
+       box_old0=boxmcgc_p
+       config_cells_old=cells_0
+       iloc=1;lchange=.false.;ldistrib=.true.
 !!$          if (rang==0) then
 !!$             call atconf_0%print(unit=100)
 !!$             call cells_0%print(unit=200)
@@ -3887,79 +3890,84 @@ contains
 !!$             flush (201);          flush (101)
 !!$          end if
 
-          call calfoMCGC(iloc,lchange,ldistrib)
-          if ((lusesites).and.(lbigmaster))call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)          
-          DO i_path = 1, n_path ! boucle à faire pour tous les procs
-             
-             if (lmegamaster)then
-                write(uwrt,*)
-                write(uwrt,*)'path ',i_path
+       call calfoMCGC(iloc,lchange,ldistrib)
+       if ((lusesites).and.(lbigmaster))then
+          write(uwrt,*)rang,'FandC MC p152'
+          call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,0)
+
+       end if
+       DO i_path = 1, n_path ! boucle à faire pour tous les procs
+
+          if (lmegamaster)then
+             write(uwrt,*)
+             write(uwrt,*)'path ',i_path
+          end if
+          if (i_path.gt.1) call newC1_152(1)
+          ipp=1
+          !             call atconf_0%print(unit=200+rang,caracT='xfi')
+          !             call atconf_1%print(unit=300+rang,caracT='xfi')
+
+
+          if (lprahman) then
+             call langevinLPR(direction, protocol = protocol_mcc)
+          else
+             call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work) !
+          end if
+          !en ce point on a Weff
+          if (lbigmaster) then
+             tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
+             pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.
+
+             Boltzfact=exp(-beta*Weff)
+
+             Pacc= min(1.,boltzfact)
+             call random_number(rand)
+             !                Pacc=1.5
+             !                call random_number(rand)
+             if (rand.le.Pacc) then ! acceptation
+                n_accepted=n_accepted+1
+                atconf_0=atconf_1
+                cells_0=cells_1
+                config_atom_old_0=atconf_0
+                config_cells_old=cells_0
+                box_old0=boxmcgc_p
+                write(extension,'(i9.9)') i_path
+                name_file='accept.'
+                name_file=name_file//trim(extension)
+                acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
+                call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
+                write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'ACCEPT 1 ', n_accepted,i_path,acceptance_rate
+                write(uwrt,*)rang,'FandC MC p152B'
+                if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,i_path)
+
+             else   ! rejet retour au départ
+                atconf_0=config_atom_old_0
+                cells_0= config_cells_old
+                boxmcgc_p=box_old0
+                atconf_0%vp(:,:)=-1.*atconf_0%vp(:,:)
+                acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
+                write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'REJET 0', n_accepted,i_path,acceptance_rate
              end if
-             if (i_path.gt.1) call newC1_152(1)
-             ipp=1
-!             call atconf_0%print(unit=200+rang,caracT='xfi')
-!             call atconf_1%print(unit=300+rang,caracT='xfi')
-             
-             
-             if (lprahman) then
-                call langevinLPR(direction, protocol = protocol_mcc)
-             else
-                call langevin(direction, protocol = protocol_mcc,qeff=qeff,work=work) !
-             end if
-             !en ce point on a Weff
-             if (lbigmaster) then
-                tempf=tempinstt(atconf_1,kindum,latcomp=.true.)
-                pressF= (sigtot(1,1)+sigtot(2,2)+sigtot(3,3))/3.
-                
-                Boltzfact=exp(-beta*Weff)
 
-                Pacc= min(1.,boltzfact)
-                call random_number(rand)
-!                Pacc=1.5
-!                call random_number(rand)
-                if (rand.le.Pacc) then ! acceptation
-                   n_accepted=n_accepted+1
-                   atconf_0=atconf_1
-                   cells_0=cells_1
-                   config_atom_old_0=atconf_0
-                   config_cells_old=cells_0
-                   box_old0=boxmcgc_p
-                   write(extension,'(i9.9)') i_path
-                   name_file='accept.'
-                   name_file=name_file//trim(extension)
-                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
-                   call analyse_montecarlo(atconf_0,cells_0,boxmcgc_p, name_file)
-                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'ACCEPT 1 ', n_accepted,i_path,acceptance_rate
-                   if (lusesites)call sites0%fillandcheck(atconf_0,cells_0,boxmcgc_p,i_path)
+          end if
 
-                else   ! rejet retour au départ
-                   atconf_0=config_atom_old_0
-                   cells_0= config_cells_old
-                   boxmcgc_p=box_old0
-                   atconf_0%vp(:,:)=-1.*atconf_0%vp(:,:)
-                   acceptance_rate   = (real(n_accepted)/real(i_path))*1.0d2
-                   write(uwrt,*)'Weff bolztfact',weff*erg2ev,boltzfact,'REJET 0', n_accepted,i_path,acceptance_rate
-                end if
 
-             end if
-             
+       end DO
 
-          end DO
-
-!*****************************************          
-!*****************************************          
-!*****************************************          
-!*****************************************          
+       !*****************************************          
+       !*****************************************          
+       !*****************************************          
+       !*****************************************          
 
 
 
-       else ! plusieurs tentatives de  changements de type en parallèle  ==> boucle aller et retour et test final
+    else ! plusieurs tentatives de  changements de type en parallèle  ==> boucle aller et retour et test final
 
-       END if
-    
-     end subroutine pilot_152
+    END if
 
-  
+  end subroutine pilot_152
+
+
   subroutine type_switch2
 
     integer,allocatable::indice1(:),indice2(:)
@@ -3969,8 +3977,8 @@ contains
     real(double)::zr,xvac(3,1)
     logical :: ok
     integer :: im,nvac,npswtot,nvac2,ivac,idt
-    
-    
+
+
     im = atconf_1%im
 
     call tirer_atome(ltypswitch(atconf_0%ityp(1:im)), iatsw1, natsw1,ok)
@@ -3978,31 +3986,33 @@ contains
     if (.not. ok) return
     typat1 = atconf_0%ityp(iatsw1)
     nvac=0 ; nvac2=0
-!    write(uwrt,*)'SITES TSW2',rang
-!    call sites0%print
+    !    write(uwrt,*)'SITES TSW2',rang
+    !    call sites0%print
     if (lswitchvac) then
-       natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
-       nvac=count(sites0%occ(1:sites0%ims)==0)
-       npswtot=natsw2+nvac
-       write(uwrt,*)'NVAC ', nvac,natsw2,npswtot
        call random_number(zr)
-       idt = min(1 + int(zr*npswtot), npswtot)
-       if (idt.gt.natsw2) then ! vac
+       if (zr.le.wswvac) then 
+!       natsw2 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)) .and. atconf_0%ityp(1:atconf_0%im) /= typat1)
+!       nvac=count(sites0%occ(1:sites0%ims)==0)
+!       npswtot=natsw2+nvac
+!       write(uwrt,*)'NVAC ', nvac,natsw2,npswtot
+!       call random_number(zr)
+!       idt = min(1 + int(zr*npswtot), npswtot)
+!       if (idt.gt.natsw2) then ! vac
           call tirer_atome(sites0%occ(1:sites0%ims)==0, ivac, nvac2,ok)
-          write(uwrt,*)'nvac2 ',nvac2
-          if ((nvac /= nvac2) .or. (.not. ok)) then
-             write(uwrt,*)'pb tirage lacune'
-             call arret_ndm
-          end if
+!          write(uwrt,*)'nvac2 ',nvac2
+!          if ((nvac /= nvac2) .or. (.not. ok)) then
+!             write(uwrt,*)'pb tirage lacune'
+!             call arret_ndm
+!          end if
           xvac(:,1)=sites0%xps(:,ivac)
           call cryst_to_cart (1, xvac, boxmcgc_p%at, 1) !cart vers cryst cryst vers cart sur cv
           write(uwrt,*)'CONF0 at',iatsw1,atconf_0%ityp(iatsw1),'in POS',1d8*atconf_0%xp(:,iatsw1)
           atconf_1%xp(:,iatsw1)=xvac(:,1)
           write(uwrt,*)'CONF1 at',iatsw1,atconf_0%ityp(iatsw1),'in VAC',1d8*atconf_1%xp(:,iatsw1)          
-         return
+          return
        end if
     end if
-!pas une vac
+    !pas une vac
     call tirer_atome(ltypswitch(atconf_1%ityp(1:im)) .and. atconf_1%ityp(1:im) /= typat1, iatsw2, natsw2,ok)
     if (.not. ok) return
     typat2 = atconf_1%ityp(iatsw2)
@@ -4018,23 +4028,23 @@ contains
 
 
   subroutine tirer_atome(masque, iat,nat, ok)
-   logical, intent(in)  :: masque(:)
-   integer, intent(out) :: iat,nat      ! indice tiré (0 si aucun candidat)
-   logical, intent(out) :: ok       ! .false. si aucun candidat
-   integer, allocatable :: icib(:)
-   integer :: i
-   real(double) :: zr
+    logical, intent(in)  :: masque(:)
+    integer, intent(out) :: iat,nat      ! indice tiré (0 si aucun candidat)
+    logical, intent(out) :: ok       ! .false. si aucun candidat
+    integer, allocatable :: icib(:)
+    integer :: i
+    real(double) :: zr
 
-   icib = pack([(i, i = 1, size(masque))], masque)
-   nat  = size(icib)
-   ok = (nat > 0)
-   iat = 0
-   if (.not. ok) return
+    icib = pack([(i, i = 1, size(masque))], masque)
+    nat  = size(icib)
+    ok = (nat > 0)
+    iat = 0
+    if (.not. ok) return
 
-   call random_number(zr)
-   iat = icib(min(1 + int(zr*nat), nat))
+    call random_number(zr)
+    iat = icib(min(1 + int(zr*nat), nat))
 
- end subroutine tirer_atome
+  end subroutine tirer_atome
 end module montecarlo_mod
 
 !!$    natsw1 = count(ltypswitch(atconf_0%ityp(1:atconf_0%im)))

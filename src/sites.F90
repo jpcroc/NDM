@@ -23,7 +23,7 @@ use newunit_mod,only:newunit
   integer,dimension(MPI_STATUS_SIZE):: status  ! statut de la communication
 #endif
   integer,parameter::maxocc=4
-  integer::iteshiftcorr
+  integer::iteshiftcorr,itesiteswrite
   integer::unitsitetrack ! pour la sortie des évolutions de site
   logical::lbss(20),ltypesite(20)
 
@@ -55,6 +55,7 @@ use newunit_mod,only:newunit
    contains
      procedure, pass::build_from_atconf
      procedure, pass::build_from_gin
+     procedure, pass::writegin
      procedure, pass::fillandcheck
      procedure, pass::print
      procedure, private::alloc
@@ -82,6 +83,7 @@ contains
        iocc=sites%occ(is)
        write(unitw,*)' IATS',is,(sites%iats(j,is),j=1,iocc)
        write(unitw,*)' typats',is,(sites%typats(j,is),j=1,iocc)
+       write(unitw,*)' typesite',is,sites%typsite(is)
     end do
   end subroutine print
     
@@ -114,8 +116,11 @@ contains
     end do
     sites%xps(:,1:ims)=xpwork(:,1:ims)
     sites%typats(1,1:ims)=pack(atcf%ityp(1:im),lts(atcf%ityp(1:im)))
+    sites%typsite(1:ims)=sites%typats(1,1:ims)
     sites%typatsor(1,1:ims)=sites%typats(1,1:ims)
     sites%typatscur= sites%typatsor
+    sites%typsiteor= sites%typsite
+    sites%typsitecur= sites%typsite
     sites%iatscur= sites%iatsor
     sites%occcur= sites%occor
 !    do is=1,ims
@@ -131,11 +136,10 @@ contains
     class (sites_config)::sites
     integer::lat(3)
     real(double)::xpr(3)
-    integer,allocatable::occr(:),itypr(:,:)
     integer::occm
     integer::i,ic,ims,lugin,imr,i1,i2,i3,ir
     character(len=1000)  :: ligne
-    integer :: il, ntl,nmots,typr(maxocc)
+    integer :: il, ntl,nmots,typr(maxocc),typs
     
     call newunit(lugin)
     open(unit=lugin, file=ginfile, status='unknown')
@@ -154,17 +158,18 @@ contains
        read(lugin, '(a)') ligne
        ligne = ' ' // ligne
        nmots = count([(ligne(il:il) /= ' ' .and. ligne(il-1:il-1) == ' ', il = 2, len_trim(ligne))])
-       ntl=nmots-3
+       ntl=nmots-4
        if (ntl.gt.occm) then
           write(uwrt,*)'trop d atomes dans ce site augmenter maxocc à la compilation'
           call arret_ndm
        end if
-       read(ligne, *) xpr(1:3), typr(1:ntl)
+       read(ligne, *) xpr(1:3), typs,typr(1:ntl)
        do i1=1,lat(1)
           do i2=1,lat(2)
              do i3=1,lat(3)
                 i=i+1
                 sites%occ(i)=ntl
+                sites%typsite(i)=typs
                 sites%xps(1,i)=(float(i1-1)+xpr(1))/lat(1)
                 sites%xps(2,i)=(float(i2-1)+xpr(2))/lat(2)
                 sites%xps(3,i)=(float(i3-1)+xpr(3))/lat(3)
@@ -176,10 +181,29 @@ contains
     sites%occor(:)=sites%occ(:)    
     sites%typatsor(:,1:ims)= sites%typats(:,1:ims)
     sites%typatscur= sites%typatsor
-    sites%iatscur= sites%iatsor
     sites%occcur= sites%occor
-    
+    close(lugin)
   end subroutine build_from_gin
+  subroutine writegin(sites,boxcf,ginout)
+    class(sites_config),intent(in)::sites
+    class(box_config),intent(in):: boxcf
+    character (len=*)::ginout
+    integer::i,j,is,ic,ug
+    real(double)::at(3,3)
+    at(:,:)=1d8*boxcf%at(:,:)
+    write(uwrt,*)'sites gin out ',ginout
+    call newunit(ug)
+    open(unit=ug,file=ginout)
+    write(ug,*) '1 1 1'
+    write (ug,'(3F15.9)')at(1,1),at(2,1),at(3,1)
+    write (ug,'(3F15.9)')at(1,2),at(2,2),at(3,2)
+    write (ug,'(3F15.9)')at(1,3),at(2,3),at(3,3)
+    write(ug,*)sites%ims
+    do is=1,sites%ims
+       write(ug,*)sites%xps(:,is),sites%typsite(is),sites%typats(1:sites%occ(is), is)
+    end do
+    close(ug)
+  end subroutine writegin
 
   subroutine alloc(sites,ims,occmr)
     integer,intent(in)::ims
@@ -229,11 +253,14 @@ contains
 !    real(double)::xpnp(3,1),cv(3,1),xp(3,1),vsatc(3),distis,distmin,xpici
     logical::memeat
     integer,save::itecall=0
+    character (len=:),allocatable::ginname
+    character :: extension*9
     itecall=itecall+1
     if(celcf%icaltabt.ne.atcf%icaltabt) then
        write (uwrt,*)'incoherence dans icaltabt FILL SITES',celcf%icaltabt,atcf%icaltabt
        call arret_ndm(.true.)
     end if
+    write(uwrt,*)rang,'FandC E1'
     call  fill (sites,atcf,celcf,boxcf,ltypesite)
 
     !  end subroutine fillandcheck
@@ -283,14 +310,16 @@ contains
           end if
        end if
     end do
-    if (any(sites%lgul)) then
-       write(unitsitetrack,*)'EVOL_SITES ', itapp
-       do is=1,sites%ims
-          if (sites%lgul(is)) then
-             write(unitsitetrack,'(I6,I3,*(I3))') is, sites%occ(is), sites%typats(1:sites%occ(is), is)
-          end if
-       end do
-       flush(unitsitetrack)
+    if (rang==0) then 
+       if (any(sites%lgul)) then
+          write(unitsitetrack,*)'EVOL_SITES ', itapp
+          do is=1,sites%ims
+             if (sites%lgul(is)) then
+                write(unitsitetrack,'(I6,I3,*(I3))') is, sites%occ(is), sites%typats(1:sites%occ(is), is)
+             end if
+          end do
+          flush(unitsitetrack)
+       end if
     end if
     sites%occcur=sites%occ    
     sites%typatscur=sites%typats
@@ -298,8 +327,15 @@ contains
 !crc    write(uwrt,*)'shiftm',sites%shiftm(:)
     if (iteshiftcorr.gt.0)then
        if (mod(itecall,iteshiftcorr)==0) then
-
           call shiftcorr(atcf,celcf,boxcf)
+       end if
+    end if
+    write(uwrt,*)'itesiteswrite ',itesiteswrite
+    if ((itesiteswrite.gt.0).and.(itecall.gt.0))then
+       if (mod(itecall,itesiteswrite)==0) then
+             write(extension,'(i9.9)') itapp
+          ginname='sites'//trim(extension)
+          call sites%writegin(boxcf,ginname)
        end if
     end if
     
@@ -315,7 +351,7 @@ contains
     integer::is,ic,i,koo,i1,occs,nocc1,iv,ko1,sitei
     real(double)::xpnp(3,1),cv(3,1),xp(3,1),distis,distmin,xpici
 
-      
+      write(uwrt,*)'caltabts',rang
     call caltabtS(celcf,sites,boxcf%lperiod,boxcf)
     sites%occ(:)=0
     do i=1,atcf%im
@@ -375,7 +411,12 @@ contains
     real(double) :: rmsd_before, rmsd_after
     real(double) :: cm0(3)
        
+!    write(uwrt,*)rang,'SCorr'
+!    call sitesref%print
     call fill (sitesref,atcf,celcf,boxcf,lbss)
+!    write(uwrt,*)rang,'POSTFILL'
+!    call sitesref%print
+    
     nocc1 = count(sitesref%occ(1:sitesref%ims) == 1)
     allocate(X0(3,nocc1)); allocate(Xf(3,nocc1));
     iocc1=0
@@ -396,9 +437,12 @@ contains
     call  pbc_align_ref(nocc1,X0,Xf,decal,rot,theta,axis,&
                            rmsd_before, rmsd_after,cm0)
     write(uwrt,*)'rmsd before after ',rmsd_before,rmsd_after
-
+!    write(uwrt,*)rang,'PRESCorr'
+!    call sitesref%print
     call apply_rigid(sitesref%ims,sitesref%xps(:,:),Rot,cm0,decal)
     call apply_rigid(sites0%ims,sitesref%xps(:,:),Rot,cm0,decal)
+ !   write(uwrt,*)rang,'postSCorr'
+!    call sitesref%print
     
   end subroutine shiftcorr
 
@@ -479,26 +523,30 @@ contains
     logical::lvac
     character(len=256) :: sitegin,bsgin
     integer::is
-    namelist /inputsites/ltypesite,ibuildsite,sitegin,iteshiftcorr,ibss,bsgin,lbss
+    namelist /inputsites/ltypesite,ibuildsite,sitegin,iteshiftcorr,ibss,bsgin,lbss,itesiteswrite
     lvac=.false.
     if( present(lvacr))lvac=lvacr
 
 
-
+    lbss=.true.
     ltypesite(:)=.true.
     iteshiftcorr=0
     ibuildsite=0 ! 1 from atconf ; 2 from gin file
     sitesin='sites.in'
     ibss=-1
+    itesiteswrite=-1
 
     call newunit(unsitesin)
-
+    sitegin = ''
+    bsgin   = ''
     open(unit=unsitesin, file=sitesin, status='unknown')
     if (rang==0)then
        call newunit(unitsitetrack)
        open(unit=unitsitetrack, file='SITE_EVOL', status='unknown')
     end if
     read(unsitesin,nml=inputsites)
+    close(unsitesin)
+    write(uwrt,*) 'ibuildsite =', ibuildsite, ' sitegin = [', trim(sitegin), ']'
     if ((lvac).and.(ibuildsite.ne.2)) then
        write(uwrt,*)'sites must be build with vacancies so ibuildsiteshould be 2'
        call arret_ndm
@@ -518,7 +566,6 @@ contains
        case(0)
           sitesref=sites0
        case(1)
-!          allocate(lbss(ntyp))
           call build_from_atconf(sitesref,atcf,boxcf,lts=lbss)
        case(2)
           call build_from_gin(sitesref, trim(bsgin))
@@ -533,7 +580,8 @@ contains
     end if
 !    if (rang==0)then
 !       write(uwrt,*)'SITES INIT',rang
-!       call sites0%print
+!    call sites0%print
+!    call sitesref%print
 !    end if
   end subroutine initsites
     
