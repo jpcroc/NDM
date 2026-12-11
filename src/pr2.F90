@@ -577,7 +577,11 @@ contains
 
        if ((any(astarsig.eqv..true.)).or.(any(sig0dir.ne.0))) then
        else
-          thsig=maxval(abs(sig-sigext))   
+          if (lpcube) then
+             thsig=0.3333333*(sig(1,1)-sigext(1,1)+sig(2,2)-sigext(2,2)+sig(3,3)-sigext(3,3))
+          else
+             thsig=maxval(abs(sig-sigext))
+          end if
        end if
 
 

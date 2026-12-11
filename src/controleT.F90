@@ -10,8 +10,8 @@ module controleT_mod
 #else
   USE Tpara,only:nprocspace,myidsp
 #endif
- use Tpara,only:para_space_config
- use tccontr,only:contrTcou
+  use Tpara,only:para_space_config
+  use tccontr,only:contrTcou
   implicit none
 contains
   ! ***********************************************************
@@ -43,18 +43,18 @@ contains
     !-----------------------------------------------
     !
     !
-    
+
     sigtoth0(1:3,1:3)=sigtot(1:3,1:3)*ihbox0(1:3,1:3)
-    
+
     if (present(lreturn))lreturn=.false.
-    
+
     if (timel>=timemax) then
        if (rang==0) write (uwrt, *) '*******max time reached **** ',timel,timemax
        if (present(lreturn)) then
-                             it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+          it1=itetemp;it2=itesigma;it3=itetemp2
+          itetemp=1;itesigma=1;itetemp2=1
+          call analyseT(atdml,celndm,boxndm,psc)
+          itetemp=it1;itesigma=it2;itetemp2=it3
 
           lreturn=.true.
           return
@@ -63,9 +63,9 @@ contains
           itetemp=1;itesigma=1;itetemp2=1
           call analyseT(atdml,celndm,boxndm,psc)
           itetemp=it1;itesigma=it2;itetemp2=it3
-             call endrunT(atdml,celndm,boxndm,latcomp)
-             !       call DeallocateAll
-          end if
+          call endrunT(atdml,celndm,boxndm,latcomp)
+          !       call DeallocateAll
+       end if
 
     endif
     if(lEev) then
@@ -87,24 +87,24 @@ contains
 
 
     if (tfcou.gt.0 ) call contrTcou(atdml,celndm,boxndm)
-    
+
     if (itetemp>0) then
-          if (mod(iteration,itetemp)==0) then
+       if (mod(iteration,itetemp)==0) then
           if (temp<=tempstop) then
              if (rang==0)  write (uwrt, *) 'temperature < tempstop '
              if (present(lreturn)) then
-                                   it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                it1=itetemp;it2=itesigma;it3=itetemp2
+                itetemp=1;itesigma=1;itetemp2=1
+                call analyseT(atdml,celndm,boxndm,psc)
+                itetemp=it1;itesigma=it2;itetemp2=it3
 
                 lreturn=.true.
                 return
              else
-                          it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                it1=itetemp;it2=itesigma;it3=itetemp2
+                itetemp=1;itesigma=1;itetemp2=1
+                call analyseT(atdml,celndm,boxndm,psc)
+                itetemp=it1;itesigma=it2;itetemp2=it3
 
                 call endrunT(atdml,celndm,boxndm,latcomp)
                 !       call DeallocateAll
@@ -114,7 +114,7 @@ contains
              if (maxtcel<=tempstopcel) then
                 write (uwrt, *) 'temperature dans toutes les cels < tempstopcel '
                 if (present(lreturn)) then
-                                      it1=itetemp;it2=itesigma;it3=itetemp2
+                   it1=itetemp;it2=itesigma;it3=itetemp2
                    itetemp=1;itesigma=1;itetemp2=1
                    call analyseT(atdml,celndm,boxndm,psc)
                    itetemp=it1;itesigma=it2;itetemp2=it3
@@ -122,10 +122,10 @@ contains
                    lreturn=.true.
                    return
                 else
-                             it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                   it1=itetemp;it2=itesigma;it3=itetemp2
+                   itetemp=1;itesigma=1;itetemp2=1
+                   call analyseT(atdml,celndm,boxndm,psc)
+                   itetemp=it1;itesigma=it2;itetemp2=it3
 
                    call endrunT(atdml,celndm,boxndm,latcomp)
                    !       call DeallocateAll
@@ -158,7 +158,7 @@ contains
 
           fpn=fpSmax*erg2eV/angst
           if (myidsp==0)      write(uwrt,'("TR: force max, energy",i6,3E25.15)') iteration,fpn, potist*erg2eV
-!          if ( myidsp==0)     write (uwrt, *) 'energie ',potist*erg2eV
+          !          if ( myidsp==0)     write (uwrt, *) 'energie ',potist*erg2eV
           if((myidsp==0).and.(sigstop.ge.0))write(uwrt,*)'sigma max kbar', 1d-9*thsig
 !!$                 write (unitgc, *)
 !!$       write (unitgc, *) '************ STRESS in ', cunitP
@@ -176,22 +176,22 @@ contains
                    it1=itetemp;it2=itesigma;it3=itetemp2
                    itetemp=1;itesigma=1;itetemp2=1
                    call analyseT(atdml,celndm,boxndm,psc)
-                   
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+
+                   itetemp=it1;itesigma=it2;itetemp2=it3 ; iteprtsigma=itesigma
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3; iteprtsigma=itesigma
 
                       lreturn=.true.
 
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1; iteprtsigma=itesigma
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3; iteprtsigma=itesigma
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                       !       call DeallocateAll
@@ -205,7 +205,7 @@ contains
                    itetemp=it1;itesigma=it2;itetemp2=it3
 
                    lreturn=.true.
-                   
+
                    return
                 else
                    it1=itetemp;it2=itesigma;it3=itetemp2
@@ -213,14 +213,14 @@ contains
                    call analyseT(atdml,celndm,boxndm,psc)
                    itetemp=it1;itesigma=it2;itetemp2=it3
 
-                      call endrunT(atdml,celndm,boxndm,latcomp)
-                      !       call DeallocateAll
-                   end if
+                   call endrunT(atdml,celndm,boxndm,latcomp)
+                   !       call DeallocateAll
+                end if
 
-                end select
+             end select
 
-             end if
           end if
+       end if
 
        if ((fsumstop>0.0).AND.(iteration.GE.1)) then
           fpSmax=sqrt( SUM(atdml%fp(:,1:atdml%im)**2) )
@@ -244,18 +244,18 @@ contains
                    itetemp=1;itesigma=1;itetemp2=1
                    call analyseT(atdml,celndm,boxndm,psc)
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       lreturn=.true.
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                       !       call DeallocateAll
@@ -264,7 +264,7 @@ contains
                 end if
              case(21,23)
                 if (present(lreturn)) then
-                                      it1=itetemp;it2=itesigma;it3=itetemp2
+                   it1=itetemp;it2=itesigma;it3=itetemp2
                    itetemp=1;itesigma=1;itetemp2=1
                    call analyseT(atdml,celndm,boxndm,psc)
                    itetemp=it1;itesigma=it2;itetemp2=it3
@@ -272,10 +272,10 @@ contains
                    lreturn=.true.
                    return
                 else
-                             it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                   it1=itetemp;it2=itesigma;it3=itetemp2
+                   itetemp=1;itesigma=1;itetemp2=1
+                   call analyseT(atdml,celndm,boxndm,psc)
+                   itetemp=it1;itesigma=it2;itetemp2=it3
 
                    call endrunT(atdml,celndm,boxndm,latcomp)
                 end if
@@ -284,7 +284,7 @@ contains
        end if
        !     if (rang==0) write (uwrt, '(I10,A,D21.12,A)') it,  '*Epot = ', potist*unitE, cunitE
 123    continue
-       
+
     case(3,30) ! Gradient conjugue sur coordonnee cartesiennes (3) ou reduites (30)
 
 
@@ -323,18 +323,18 @@ contains
                    if (myidsp==0) write(uwrt,*)'force par atome  max  ev/Ang ', formax
                    if (myidsp==0) write (uwrt, *) 'energie ', potist*erg2eV
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       lreturn=.true.
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                    end if
@@ -345,18 +345,18 @@ contains
                    if (myidsp==0) write(uwrt,*)'  sqrt ( sum_f F_i^2 ):   ev/Ang ', forctot
                    if (myidsp==0) write(uwrt, *) 'energie ', potist*erg2eV
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       lreturn=.true.
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                       !       call DeallocateAll
@@ -371,18 +371,18 @@ contains
                    if (myidsp==0) write(uwrt,*)'force par atome  max cgs ',formax
                    if (myidsp==0) write (uwrt, *) 'energie ', potist
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       lreturn=.true.
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                       !       call DeallocateAll
@@ -396,18 +396,18 @@ contains
                    if (myidsp==0) write(uwrt,*)'  sqrt ( sum_f F_i^2 ):  cgs  ', forctot
                    if (myidsp==0) write (uwrt, *) 'energie ', potist
                    if (present(lreturn)) then
-                                         it1=itetemp;it2=itesigma;it3=itetemp2
-                   itetemp=1;itesigma=1;itetemp2=1
-                   call analyseT(atdml,celndm,boxndm,psc)
-                   itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       lreturn=.true.
                       return
                    else
-                                it1=itetemp;it2=itesigma;it3=itetemp2
-          itetemp=1;itesigma=1;itetemp2=1
-          call analyseT(atdml,celndm,boxndm,psc)
-          itetemp=it1;itesigma=it2;itetemp2=it3
+                      it1=itetemp;it2=itesigma;it3=itetemp2
+                      itetemp=1;itesigma=1;itetemp2=1
+                      call analyseT(atdml,celndm,boxndm,psc)
+                      itetemp=it1;itesigma=it2;itetemp2=it3
 
                       call endrunT(atdml,celndm,boxndm,latcomp)
                       !       call DeallocateAll
@@ -423,4 +423,4 @@ contains
     !
     return
   end subroutine controleT
-   end module controleT_mod
+end module controleT_mod

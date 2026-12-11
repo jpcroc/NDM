@@ -1416,7 +1416,7 @@ contains
     endif
 
 
-    if ( (dmtype==21).or.(dmtype==22).or.(dmtype==3).or.(dmtype==30).or.(dmtype==32)&
+    if ( (dmtype==21).or.(dmtype==22).or.(dmtype==23).or.(dmtype==24).or.(dmtype==3).or.(dmtype==30).or.(dmtype==32)&
          &.or.(dmtype==33).or.(dmtype==31).or.(dmtype==34).or.(dmtype==35).or.(dmtype==9)&
           ) then    
        if ( (fpstop<0).and.(fsumstop<0)) then
